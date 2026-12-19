@@ -15,12 +15,58 @@ Physika is designed to simplify the representation of equations governing divers
 
 
 
-## Patch comparisons
+## Using patches
 
-This branch includes PHY-01 through PHY-09. From a full clone, run
-`uv run physika-patch verify upstream+all` to check that the bundled patches
-apply and reverse cleanly. See the [replay guide](docs/patches.rst) for
-control runs, precision settings and JSON records.
+The `dev` branch already includes PHY-01 through PHY-09. Run `physika` normally
+to use those fixes. Use `physika-patch` to compare the same program before
+and after a fix. Each run uses a temporary copy and leaves your checkout
+unchanged. [PHY-10 through PHY-15](PHYSIKA_BUGS.md) are open findings.
+
+### Verify the bundled patches
+
+From the root of a full Git clone of this fork on `dev`, install the CLI
+and verify that the complete patch series applies and reverses cleanly.
+
+```bash
+uv venv --python 3.12
+uv pip install .
+uv run --no-project physika-patch verify upstream+all
+```
+
+Look for `"ok": true` in the JSON response. If Git reports a missing commit
+in a shallow clone, run `git fetch --unshallow origin` and retry.
+
+### Compare two runs
+
+This example checks operator precedence. Substitute your own self-contained
+`.phyk` file for the example in both commands. Only run trusted programs.
+The runner copies just the input file and does not sandbox filesystem or
+network access.
+
+```bash
+workdir=$(mktemp -d)
+echo '2*3**2' > "$workdir/example.phyk"
+uv run --no-project physika-patch run upstream "$workdir/example.phyk" --f64 >> "$workdir/runs.jsonl"
+uv run --no-project physika-patch run upstream+all "$workdir/example.phyk" --f64 >> "$workdir/runs.jsonl"
+cat "$workdir/runs.jsonl"
+```
+
+Check `stdout` in each JSON record. The unpatched version prints **36**.
+The patched version prints **18** because exponentiation takes precedence
+over multiplication. `--f64` sets the default floating-point
+precision to 64 bits. Compare `program_sha256`, `commit` and `f64` to confirm
+the inputs match. Check `stderr` or `error` if a run fails.
+
+| Profile | Base revision | Fixes applied |
+|---|---|---|
+| `pin` | `408dba3` | None |
+| `pin+lexer` | `408dba3` | PHY-08 and PHY-09 |
+| `upstream` | `688d30c` | None |
+| `upstream+lexer` | `688d30c` | PHY-08 and PHY-09 |
+| `upstream+all` | `688d30c` | PHY-01 through PHY-09 |
+
+The profiles use fixed commits. See the [replay guide](docs/patches.rst)
+for patch hashes, verification steps and the `--repo` option.
 
 ## Workflow
 
