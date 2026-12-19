@@ -15,6 +15,13 @@ Physika is designed to simplify the representation of equations governing divers
 
 
 
+## Patch comparisons
+
+This branch includes PHY-01 through PHY-09. From a full clone, run
+`uv run physika-patch verify upstream+all` to check that the bundled patches
+apply and reverse cleanly. See the [replay guide](docs/patches.rst) for
+control runs, precision settings and JSON records.
+
 ## Workflow
 
 ```

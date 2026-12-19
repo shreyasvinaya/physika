@@ -1,0 +1,57 @@
+--- a/physika/runtime.py
++++ b/physika/runtime.py
+@@ -11,6 +11,22 @@
+ import builtins
+ 
+ DEVICE = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
++
++
++def tanh(x: Any) -> torch.Tensor:
++    """Return the hyperbolic tangent of a scalar or tensor."""
++    return torch.tanh(torch.as_tensor(x))
++
++
++def imag(x: Any) -> torch.Tensor:
++    """Return the imaginary component, including zero for real inputs."""
++    value = torch.as_tensor(x)
++    return value.imag if value.is_complex() else torch.zeros_like(value)
++
++
++def atan2(y: Any, x: Any) -> torch.Tensor:
++    """Return the quadrant-aware angle in radians for scalars or tensors."""
++    return torch.atan2(torch.as_tensor(y), torch.as_tensor(x))
+ 
+ 
+ def print(value: Any, unit_str: str = "") -> None:
+--- a/physika/codegen.py
++++ b/physika/codegen.py
+@@ -298,6 +298,10 @@
+ 
+     # Import helpers from runtime.py
+     imports = ["from physika.runtime import print"]
++    for name in ("tanh", "imag", "atan2"):
++        if name not in unified_ast["functions"] and ast_uses_func(
++                unified_ast, name):
++            imports.append(f"from physika.runtime import {name}")
+     if needs_solve:
+         imports.append("from physika.runtime import solve")
+     if needs_train:
+--- a/physika/utils/ast_utils.py
++++ b/physika/utils/ast_utils.py
+@@ -153,6 +153,8 @@
+     >>> ast_uses_func(("add", ("num", 1.0), ("num", 2.0)), "train")
+     False
+     """
++    if isinstance(node, dict):
++        return any(ast_uses_func(v, func_name) for v in node.values())
+     if not isinstance(node, (tuple, list)):
+         return False
+     if isinstance(node, tuple) and len(node) >= 2:
+@@ -743,7 +745,6 @@
+             "real": "torch.real",
+         }
+         multi_arg_funcs = {
+-            "atan2": "torch.atan2",
+             "roll": "torch.roll",
+             "fft": "torch.fft.fft",
+             "ifft": "torch.fft.ifft",

@@ -1,0 +1,40 @@
+--- a/physika/lexer.py
++++ b/physika/lexer.py
+@@ -78,17 +78,13 @@
+ 
+ 
+ def t_TYPE(t):
+-    r"(ℝ|\\mathbb\{R\}|\\R|R(?![a-zA-Z0-9_])|ℤ|\\mathbb\{Z\}|\\Z|Z(?![a-zA-Z0-9_])|ℕ|\\mathbb\{N\}|\\N|N(?![a-zA-Z0-9_])|ℂ|\\mathbb\{C\}|list|string)"  # noqa: E501
++    r"(ℝ|\\mathbb\{R\}|\\R|ℤ|\\mathbb\{Z\}|\\Z|ℕ|\\mathbb\{N\}|\\N|ℂ|\\mathbb\{C\})"
+     if t.value in ("ℤ", "Z", r"\mathbb{Z}", r"\Z"):
+         t.value = "ℤ"
+     elif t.value in ("ℕ", "N", r"\mathbb{N}", r"\N"):
+         t.value = "ℕ"
+     elif t.value in ("ℂ", r"\mathbb{C}"):
+         t.value = "ℂ"
+-    elif t.value == "list":
+-        t.value = "list"
+-    elif t.value == "string":
+-        t.value = "string"
+     else:
+         t.value = "ℝ"
+     return t
+@@ -126,7 +122,17 @@
+ 
+ def t_ID(t):
+     r"[a-zA-Z_\u0391-\u03A9\u03B1-\u03C9\u210F][a-zA-Z0-9_\u0391-\u03A9\u03B1-\u03C9\u210F]*"  # noqa
+-    t.type = reserved.get(t.value, "ID")
++    # Match the complete identifier before deciding whether it is a type.
++    pos = t.lexpos
++    while pos and t.lexer.lexdata[pos - 1] in " \t":
++        pos -= 1
++    if pos and t.lexer.lexdata[pos - 1] == ".":
++        t.type = "ID"
++    elif t.value in ("R", "Z", "N", "list", "string"):
++        t.type = "TYPE"
++        t.value = {"R": "ℝ", "Z": "ℤ", "N": "ℕ"}.get(t.value, t.value)
++    else:
++        t.type = reserved.get(t.value, "ID")
+     return t
+ 
+ 

@@ -1,0 +1,1407 @@
+diff --git a/tutorials/ast/learn_parameter_2d_heat_equation.py b/tutorials/ast/learn_parameter_2d_heat_equation.py
+index 1e261a6..620a23b 100644
+--- a/tutorials/ast/learn_parameter_2d_heat_equation.py
++++ b/tutorials/ast/learn_parameter_2d_heat_equation.py
+@@ -377,8 +377,8 @@ EXPECTED = {'functions': {'zero_1d_array': {'params': [('len', 'ℝ')],
+                ('div',
+                 ('var', 'fourier'),
+                 ('add',
+-                 ('pow', ('div', ('num', 1), ('var', 'Δx')), ('num', 2)),
+-                 ('pow', ('div', ('num', 1), ('var', 'Δy')), ('num', 2)))),
++                 ('div', ('num', 1), ('pow', ('var', 'Δx'), ('num', 2))),
++                 ('div', ('num', 1), ('pow', ('var', 'Δy'), ('num', 2))))),
+                ('num', 10.0)),
+               39),
+              ('decl', 'nt', 'ℝ', ('num', 100), 40),
+diff --git a/tutorials/ast/learn_parameter_2d_wave_equation.py b/tutorials/ast/learn_parameter_2d_wave_equation.py
+index 34ab60f..f8c60c8 100644
+--- a/tutorials/ast/learn_parameter_2d_wave_equation.py
++++ b/tutorials/ast/learn_parameter_2d_wave_equation.py
+@@ -434,8 +434,8 @@ EXPECTED = {'functions': {'get_1d_array_length': {'params': [('x',
+                 ('call',
+                  'sqrt',
+                  [('add',
+-                   ('pow', ('div', ('num', 1), ('var', 'Δx')), ('num', 2)),
+-                   ('pow', ('div', ('num', 1), ('var', 'Δy')), ('num', 2)))]))),
++                   ('div', ('num', 1), ('pow', ('var', 'Δx'), ('num', 2))),
++                   ('div', ('num', 1), ('pow', ('var', 'Δy'), ('num', 2))))]))),
+               45),
+              ('decl', 'nt', 'ℝ', ('num', 50), 46),
+              ('decl',
+diff --git a/tutorials/ast/learn_parameter_pde.py b/tutorials/ast/learn_parameter_pde.py
+index c5c7998..27ee046 100644
+--- a/tutorials/ast/learn_parameter_pde.py
++++ b/tutorials/ast/learn_parameter_pde.py
+@@ -232,7 +232,7 @@ EXPECTED = {'functions': {'get_1d_array_length': {'params': [('x',
+               'dt',
+               'ℝ',
+               ('div',
+-               ('pow', ('mul', ('var', 'fourier'), ('var', 'dx')), ('num', 2)),
++               ('mul', ('var', 'fourier'), ('pow', ('var', 'dx'), ('num', 2))),
+                ('var', 'true_alpha')),
+               43),
+              ('decl', 'nt', 'ℝ', ('num', 100), 44),
+diff --git a/tutorials/ast/learn_parameter_schrodinger_equation.py b/tutorials/ast/learn_parameter_schrodinger_equation.py
+index c96e8a2..7a98d7c 100644
+--- a/tutorials/ast/learn_parameter_schrodinger_equation.py
++++ b/tutorials/ast/learn_parameter_schrodinger_equation.py
+@@ -591,7 +591,7 @@ EXPECTED = {'functions': {'zero_1d_array': {'params': [('len', 'ℝ')],
+               ('div',
+                ('mul',
+                 ('var', 'cfl_factor'),
+-                ('pow', ('mul', ('var', 'mass'), ('var', 'Δx')), ('num', 2))),
++                ('mul', ('var', 'mass'), ('pow', ('var', 'Δx'), ('num', 2)))),
+                ('var', 'ℏ')),
+               62),
+              ('decl', 't_final', 'ℝ', ('num', 100.0), 63),
+@@ -618,7 +618,7 @@ EXPECTED = {'functions': {'zero_1d_array': {'params': [('len', 'ℝ')],
+                 [('div',
+                   ('neg',
+                    ('pow', ('sub', ('var', 'x'), ('var', 'x0')), ('num', 2))),
+-                  ('pow', ('mul', ('num', 2), ('var', 'σ')), ('num', 2)))])),
++                  ('mul', ('num', 2), ('pow', ('var', 'σ'), ('num', 2))))])),
+               69),
+              ('func_def', 'schrodinger_rhs'),
+              ('func_def', 'make_potential'),
+diff --git a/tutorials/torch_code/HCl_morse_oscillator.py b/tutorials/torch_code/HCl_morse_oscillator.py
+index adb602d..452c1fe 100644
+--- a/tutorials/torch_code/HCl_morse_oscillator.py
++++ b/tutorials/torch_code/HCl_morse_oscillator.py
+@@ -4,6 +4,7 @@ import torch.optim as optim
+ from physika.runtime import DEVICE
+ 
+ from physika.runtime import print
++from physika.runtime import atan2
+ from physika.runtime import compute_grad
+ 
+ # === Functions ===
+@@ -106,7 +107,7 @@ def jacobi_diagonalize():
+             if jacobi_largest <= jacobi_tolerance:
+                 jacobi_converged_local = jacobi_converged
+         if jacobi_largest > jacobi_tolerance:
+-            jacobi_angle = (0.5 * torch.atan2((2.0 * projected_work_matrix[int(jacobi_p), int(jacobi_q)]), (projected_work_matrix[int(jacobi_q), int(jacobi_q)] - projected_work_matrix[int(jacobi_p), int(jacobi_p)])))
++            jacobi_angle = (0.5 * atan2((2.0 * projected_work_matrix[int(jacobi_p), int(jacobi_q)]), (projected_work_matrix[int(jacobi_q), int(jacobi_q)] - projected_work_matrix[int(jacobi_p), int(jacobi_p)])))
+             jacobi_cosine = torch.cos(jacobi_angle if isinstance(jacobi_angle, torch.Tensor) else torch.tensor(float(jacobi_angle)))
+             jacobi_sine = torch.sin(jacobi_angle if isinstance(jacobi_angle, torch.Tensor) else torch.tensor(float(jacobi_angle)))
+             jacobi_app = (projected_work_matrix[int(jacobi_p), int(jacobi_p)] + 0.0)
+diff --git a/tutorials/torch_code/fourier_neural_operator.py b/tutorials/torch_code/fourier_neural_operator.py
+index d118c6e..cb7d3d0 100644
+--- a/tutorials/torch_code/fourier_neural_operator.py
++++ b/tutorials/torch_code/fourier_neural_operator.py
+@@ -15,13 +15,13 @@ class Conv1d(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         z = ((self.W @ x) + self.b)
+         return z
+ 
+     def update_params(self, lr, learnable_grads):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         with torch.no_grad():
+             self.W.copy_((self.W - (lr * learnable_grads[int(0)])))
+         with torch.no_grad():
+@@ -38,7 +38,7 @@ class MLP(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         z1 = ((self.W1 @ x) + self.b1)
+         a1 = torch.nn.functional.gelu(z1)
+         z2 = ((self.W2 @ a1) + self.b2)
+@@ -46,7 +46,7 @@ class MLP(nn.Module):
+ 
+     def update_params(self, lr, learnable_grads):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         with torch.no_grad():
+             self.W1.copy_((self.W1 - (lr * learnable_grads[int(0)])))
+         with torch.no_grad():
+@@ -67,7 +67,7 @@ class SpectralConv(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         x_ft = torch.fft.rfft(x)
+         x_ft = x_ft[:, :int(self.modes)]
+         out_ft = compl_mul1d(x_ft, self.weights1)
+@@ -76,7 +76,7 @@ class SpectralConv(nn.Module):
+ 
+     def update_params(self, lr, learnable_grads):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         with torch.no_grad():
+             self.weights1.copy_((self.weights1 - (lr * learnable_grads[int(0)])))
+ 
+@@ -101,7 +101,7 @@ class FNO1d(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         x = self.p(x)
+         x1 = self.conv0(x)
+         x1 = self.mlp0(x1)
+@@ -124,16 +124,16 @@ class FNO1d(nn.Module):
+ 
+     def loss(self, pred, label):
+         this = self
+-        pred = torch.as_tensor(pred, device=DEVICE).float()
+-        label = torch.as_tensor(label, device=DEVICE).float()
++        pred = torch.as_tensor(pred, device=DEVICE).to(torch.get_default_dtype())
++        label = torch.as_tensor(label, device=DEVICE).to(torch.get_default_dtype())
+         diff = (pred - label)
+         return torch.mean((diff ** 2) if isinstance((diff ** 2), torch.Tensor) else torch.tensor(float((diff ** 2))))
+ 
+     def train(self, X, y, epochs, lr):
+         this = self
+-        X = torch.as_tensor(X, device=DEVICE).float()
+-        y = torch.as_tensor(y, device=DEVICE).float()
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
++        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         len_dataset = len(X)
+         for i in range(int(0), int(epochs)):
+             epoch_loss = 0
+diff --git a/tutorials/torch_code/gcn_tutorial.py b/tutorials/torch_code/gcn_tutorial.py
+index e3eb5af..6f9dcb6 100644
+--- a/tutorials/torch_code/gcn_tutorial.py
++++ b/tutorials/torch_code/gcn_tutorial.py
+@@ -97,9 +97,9 @@ class GCNModel(nn.Module):
+ 
+     def forward(self, A, H, sz):
+         this = self
+-        A = torch.as_tensor(A, device=DEVICE).float()
+-        H = torch.as_tensor(H, device=DEVICE).float()
+-        sz = torch.as_tensor(sz, device=DEVICE).float()
++        A = torch.as_tensor(A, device=DEVICE).to(torch.get_default_dtype())
++        H = torch.as_tensor(H, device=DEVICE).to(torch.get_default_dtype())
++        sz = torch.as_tensor(sz, device=DEVICE).to(torch.get_default_dtype())
+         A_hat = normalize_adj(A)
+         H1 = sigma((A_hat @ (H @ self.W1)))
+         pooled = masked_graph_sum_pool(H1, sz)
+@@ -108,7 +108,7 @@ class GCNModel(nn.Module):
+ 
+     def train(self, epochs, lr):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         len_train_X = get_1d_array_length(train_sizes)
+         loss = 0
+         for i in range(int(0), int(epochs)):
+@@ -140,7 +140,7 @@ class GCNModel(nn.Module):
+ 
+     def update_params(self, lr, learnable_grads):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         with torch.no_grad():
+             self.W1.copy_((self.W1 - (lr * learnable_grads[int(0)])))
+         with torch.no_grad():
+diff --git a/tutorials/torch_code/inverse_kinematics_two_bone.py b/tutorials/torch_code/inverse_kinematics_two_bone.py
+index c47e5d5..e18dad6 100644
+--- a/tutorials/torch_code/inverse_kinematics_two_bone.py
++++ b/tutorials/torch_code/inverse_kinematics_two_bone.py
+@@ -4,6 +4,7 @@ import torch.optim as optim
+ from physika.runtime import DEVICE
+ 
+ from physika.runtime import print
++from physika.runtime import atan2
+ from physika.runtime import compute_grad
+ 
+ # === Functions ===
+@@ -27,9 +28,9 @@ def closed_form(t, l1, l2):
+     r2 = ((t[int(0)] * t[int(0)]) + (t[int(1)] * t[int(1)]))
+     ca = ((((l1 * l1) + r2) - (l2 * l2)) / ((2.0 * l1) * torch.sqrt(r2 if isinstance(r2, torch.Tensor) else torch.tensor(float(r2)))))
+     cb = ((((l1 * l1) + (l2 * l2)) - r2) / ((2.0 * l1) * l2))
+-    a = torch.atan2(torch.sqrt(torch.abs((1.0 - (ca * ca)) if isinstance((1.0 - (ca * ca)), torch.Tensor) else torch.tensor(float((1.0 - (ca * ca))))) if isinstance(torch.abs((1.0 - (ca * ca)) if isinstance((1.0 - (ca * ca)), torch.Tensor) else torch.tensor(float((1.0 - (ca * ca))))), torch.Tensor) else torch.tensor(float(torch.abs((1.0 - (ca * ca)) if isinstance((1.0 - (ca * ca)), torch.Tensor) else torch.tensor(float((1.0 - (ca * ca)))))))), ca)
+-    b = torch.atan2(torch.sqrt(torch.abs((1.0 - (cb * cb)) if isinstance((1.0 - (cb * cb)), torch.Tensor) else torch.tensor(float((1.0 - (cb * cb))))) if isinstance(torch.abs((1.0 - (cb * cb)) if isinstance((1.0 - (cb * cb)), torch.Tensor) else torch.tensor(float((1.0 - (cb * cb))))), torch.Tensor) else torch.tensor(float(torch.abs((1.0 - (cb * cb)) if isinstance((1.0 - (cb * cb)), torch.Tensor) else torch.tensor(float((1.0 - (cb * cb)))))))), cb)
+-    ψ = torch.atan2(t[int(1)], t[int(0)])
++    a = atan2(torch.sqrt(torch.abs((1.0 - (ca * ca)) if isinstance((1.0 - (ca * ca)), torch.Tensor) else torch.tensor(float((1.0 - (ca * ca))))) if isinstance(torch.abs((1.0 - (ca * ca)) if isinstance((1.0 - (ca * ca)), torch.Tensor) else torch.tensor(float((1.0 - (ca * ca))))), torch.Tensor) else torch.tensor(float(torch.abs((1.0 - (ca * ca)) if isinstance((1.0 - (ca * ca)), torch.Tensor) else torch.tensor(float((1.0 - (ca * ca)))))))), ca)
++    b = atan2(torch.sqrt(torch.abs((1.0 - (cb * cb)) if isinstance((1.0 - (cb * cb)), torch.Tensor) else torch.tensor(float((1.0 - (cb * cb))))) if isinstance(torch.abs((1.0 - (cb * cb)) if isinstance((1.0 - (cb * cb)), torch.Tensor) else torch.tensor(float((1.0 - (cb * cb))))), torch.Tensor) else torch.tensor(float(torch.abs((1.0 - (cb * cb)) if isinstance((1.0 - (cb * cb)), torch.Tensor) else torch.tensor(float((1.0 - (cb * cb)))))))), cb)
++    ψ = atan2(t[int(1)], t[int(0)])
+     return torch.stack([torch.as_tensor((ψ - a)), torch.as_tensor((π - b))])
+ 
+ def make_obs(angs, l_true):
+diff --git a/tutorials/torch_code/ising-1d.py b/tutorials/torch_code/ising-1d.py
+index 3d5441e..15dca56 100644
+--- a/tutorials/torch_code/ising-1d.py
++++ b/tutorials/torch_code/ising-1d.py
+@@ -48,12 +48,12 @@ class MeanFieldIsing(nn.Module):
+     def loss(self, spins, log_prob, J, h, β, size):
+         this = self
+         n = int(spins.shape[0])
+-        spins = torch.as_tensor(spins, device=DEVICE).float()
+-        log_prob = torch.as_tensor(log_prob, device=DEVICE).float()
+-        J = torch.as_tensor(J, device=DEVICE).float()
+-        h = torch.as_tensor(h, device=DEVICE).float()
+-        β = torch.as_tensor(β, device=DEVICE).float()
+-        size = torch.as_tensor(size, device=DEVICE).float()
++        spins = torch.as_tensor(spins, device=DEVICE).to(torch.get_default_dtype())
++        log_prob = torch.as_tensor(log_prob, device=DEVICE).to(torch.get_default_dtype())
++        J = torch.as_tensor(J, device=DEVICE).to(torch.get_default_dtype())
++        h = torch.as_tensor(h, device=DEVICE).to(torch.get_default_dtype())
++        β = torch.as_tensor(β, device=DEVICE).to(torch.get_default_dtype())
++        size = torch.as_tensor(size, device=DEVICE).to(torch.get_default_dtype())
+         p = (1.0 / (1.0 + torch.exp((-self.logit_p) if isinstance((-self.logit_p), torch.Tensor) else torch.tensor(float((-self.logit_p))))))
+         energy_ps = (H(J, h, spins, size) / n)
+         energy_term = ((β * (energy_ps - self.baseline)) * torch.sum(log_prob if isinstance(log_prob, torch.Tensor) else torch.tensor(float(log_prob))))
+@@ -62,10 +62,10 @@ class MeanFieldIsing(nn.Module):
+ 
+     def train(self, n, n_steps, n_batch, lr, J, h, β, size):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
+-        J = torch.as_tensor(J, device=DEVICE).float()
+-        h = torch.as_tensor(h, device=DEVICE).float()
+-        β = torch.as_tensor(β, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
++        J = torch.as_tensor(J, device=DEVICE).to(torch.get_default_dtype())
++        h = torch.as_tensor(h, device=DEVICE).to(torch.get_default_dtype())
++        β = torch.as_tensor(β, device=DEVICE).to(torch.get_default_dtype())
+         spins_0, log_prob_0 = self(n)
+         self.baseline = (H(J, h, spins_0, size) / n)
+         for step in range(int(0), int(n_steps)):
+@@ -81,7 +81,7 @@ class MeanFieldIsing(nn.Module):
+ 
+     def update(self, lr, learnable_grads):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         with torch.no_grad():
+             self.logit_p.copy_((self.logit_p - (lr * learnable_grads[int(0)])))
+ 
+diff --git a/tutorials/torch_code/kmeans.py b/tutorials/torch_code/kmeans.py
+index 10ea362..3797672 100644
+--- a/tutorials/torch_code/kmeans.py
++++ b/tutorials/torch_code/kmeans.py
+@@ -38,7 +38,7 @@ def assign_one(point, C, DIM=None, K=None):
+         DIM = int(point.shape[0])
+     if K is None:
+         K = int(C.shape[0])
+-    dists = torch.stack([torch.as_tensor(sq_dist(point, C[int(j)])) for j in range(int(K))]).float()
++    dists = torch.stack([torch.as_tensor(sq_dist(point, C[int(j)])) for j in range(int(K))]).to(torch.get_default_dtype())
+     return argmin_vec(dists)
+ 
+ def assign_labels(X, C, NPTS=None, DIM=None, K=None):
+@@ -48,7 +48,7 @@ def assign_labels(X, C, NPTS=None, DIM=None, K=None):
+         DIM = int(X.shape[1])
+     if K is None:
+         K = int(C.shape[0])
+-    return torch.stack([torch.as_tensor(assign_one(X[int(i)], C, DIM, K)) for i in range(int(NPTS))]).float()
++    return torch.stack([torch.as_tensor(assign_one(X[int(i)], C, DIM, K)) for i in range(int(NPTS))]).to(torch.get_default_dtype())
+ 
+ def new_centroid(X, labels, target, fallback):
+     NPTS = int(X.shape[0])
+diff --git a/tutorials/torch_code/learn_flux_limiter_euler_equations.py b/tutorials/torch_code/learn_flux_limiter_euler_equations.py
+index c16712a..e3f9f3a 100644
+--- a/tutorials/torch_code/learn_flux_limiter_euler_equations.py
++++ b/tutorials/torch_code/learn_flux_limiter_euler_equations.py
+@@ -41,7 +41,7 @@ class NeuralFluxLimiter(nn.Module):
+ 
+     def forward(self, r):
+         this = self
+-        r = torch.as_tensor(r, device=DEVICE).float()
++        r = torch.as_tensor(r, device=DEVICE).to(torch.get_default_dtype())
+         rc = (0.5 * ((r + 10.0) - torch.abs((r - 10.0) if isinstance((r - 10.0), torch.Tensor) else torch.tensor(float((r - 10.0))))))
+         rc = (0.5 * ((rc - 2.0) + torch.abs((rc + 2.0) if isinstance((rc + 2.0), torch.Tensor) else torch.tensor(float((rc + 2.0))))))
+         w_in = self.θ[int(0)]
+@@ -56,7 +56,7 @@ class NeuralFluxLimiter(nn.Module):
+ 
+     def solve(self, ic):
+         this = self
+-        ic = torch.as_tensor(ic, device=DEVICE).float()
++        ic = torch.as_tensor(ic, device=DEVICE).to(torch.get_default_dtype())
+         ρ = zero_1d_array(Nx)
+         u0 = zero_1d_array(Nx)
+         p0 = zero_1d_array(Nx)
+@@ -97,8 +97,8 @@ class NeuralFluxLimiter(nn.Module):
+ 
+     def loss_ic(self, ic, target):
+         this = self
+-        ic = torch.as_tensor(ic, device=DEVICE).float()
+-        target = torch.as_tensor(target, device=DEVICE).float()
++        ic = torch.as_tensor(ic, device=DEVICE).to(torch.get_default_dtype())
++        target = torch.as_tensor(target, device=DEVICE).to(torch.get_default_dtype())
+         pred = self.solve(ic)
+         diff = (pred - target)
+         l = torch.mean((diff * diff) if isinstance((diff * diff), torch.Tensor) else torch.tensor(float((diff * diff))))
+@@ -106,16 +106,16 @@ class NeuralFluxLimiter(nn.Module):
+ 
+     def evaluate(self, X, Y):
+         this = self
+-        X = torch.as_tensor(X, device=DEVICE).float()
+-        Y = torch.as_tensor(Y, device=DEVICE).float()
++        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
++        Y = torch.as_tensor(Y, device=DEVICE).to(torch.get_default_dtype())
+         l = self.loss_ic(X[int(0)], Y[int(0)])
+         return l
+ 
+     def train(self, X, Y, epochs, lr):
+         this = self
+-        X = torch.as_tensor(X, device=DEVICE).float()
+-        Y = torch.as_tensor(Y, device=DEVICE).float()
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
++        Y = torch.as_tensor(Y, device=DEVICE).to(torch.get_default_dtype())
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         last = 0
+         for e in range(int(0), int(epochs)):
+             for j in range(int(0), int(1)):
+@@ -127,7 +127,7 @@ class NeuralFluxLimiter(nn.Module):
+ 
+     def update_params(self, lr, learnable_grads):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         β1 = 0.9
+         β2 = 0.999
+         with torch.no_grad():
+diff --git a/tutorials/torch_code/learn_parameter_2d_heat_equation.py b/tutorials/torch_code/learn_parameter_2d_heat_equation.py
+index 2340f83..bde8ce2 100644
+--- a/tutorials/torch_code/learn_parameter_2d_heat_equation.py
++++ b/tutorials/torch_code/learn_parameter_2d_heat_equation.py
+@@ -60,7 +60,7 @@ Lx, Ly, nx, ny, tf = 1.0, 1.0, 40, 40, 10
+ Δx = (Lx / (nx - 1))
+ Δy = (Ly / (ny - 1))
+ fourier = 0.49
+-Δt = ((fourier / (((1 / Δx) ** 2) + ((1 / Δy) ** 2))) / 10.0)
++Δt = ((fourier / ((1 / (Δx ** 2)) + (1 / (Δy ** 2)))) / 10.0)
+ nt = 100
+ T1, T2, T3, T4 = 0, 0, 0, 0
+ x = linspace(0, Lx, nx)
+diff --git a/tutorials/torch_code/learn_parameter_2d_wave_equation.py b/tutorials/torch_code/learn_parameter_2d_wave_equation.py
+index f16916e..bfd33e1 100644
+--- a/tutorials/torch_code/learn_parameter_2d_wave_equation.py
++++ b/tutorials/torch_code/learn_parameter_2d_wave_equation.py
+@@ -72,7 +72,7 @@ Lx, Ly, nx, ny, tf = 1.0, 1.0, 40, 40, 2.0
+ Δy = (Ly / (ny - 1))
+ true_c = 1.0
+ cfl = 0.4
+-Δt = (cfl / (5.0 * torch.sqrt((((1 / Δx) ** 2) + ((1 / Δy) ** 2)) if isinstance((((1 / Δx) ** 2) + ((1 / Δy) ** 2)), torch.Tensor) else torch.tensor(float((((1 / Δx) ** 2) + ((1 / Δy) ** 2)))))))
++Δt = (cfl / (5.0 * torch.sqrt(((1 / (Δx ** 2)) + (1 / (Δy ** 2))) if isinstance(((1 / (Δx ** 2)) + (1 / (Δy ** 2))), torch.Tensor) else torch.tensor(float(((1 / (Δx ** 2)) + (1 / (Δy ** 2))))))))
+ nt = 50
+ x = linspace(0, Lx, nx)
+ y = linspace(0, Ly, ny)
+diff --git a/tutorials/torch_code/learn_parameter_pde.py b/tutorials/torch_code/learn_parameter_pde.py
+index 4651848..b60dcf9 100644
+--- a/tutorials/torch_code/learn_parameter_pde.py
++++ b/tutorials/torch_code/learn_parameter_pde.py
+@@ -57,7 +57,7 @@ dx = (lx / (nx - 1))
+ x = linspace(0, lx, nx)
+ true_alpha = 0.4
+ fourier = 0.49
+-dt = (((fourier * dx) ** 2) / true_alpha)
++dt = ((fourier * (dx ** 2)) / true_alpha)
+ nt = 100
+ T0 = zero_1d_array(nx)
+ for i in range(int(0), int(nx)):
+diff --git a/tutorials/torch_code/learn_parameter_schrodinger_equation.py b/tutorials/torch_code/learn_parameter_schrodinger_equation.py
+index 9523b57..a33f4e1 100644
+--- a/tutorials/torch_code/learn_parameter_schrodinger_equation.py
++++ b/tutorials/torch_code/learn_parameter_schrodinger_equation.py
+@@ -111,12 +111,12 @@ x = linspace((-200), 200, Nx)
+ ℏ = 1.0
+ mass = 1.0
+ cfl_factor = 0.2
+-dt = ((cfl_factor * ((mass * Δx) ** 2)) / ℏ)
++dt = ((cfl_factor * (mass * (Δx ** 2))) / ℏ)
+ t_final = 100.0
+ x0 = (-50.0)
+ k0 = 2.0
+ σ = 10.0
+-ψ0 = ((((1 / (σ * torch.sqrt(3.14 if isinstance(3.14, torch.Tensor) else torch.tensor(float(3.14))))) ** 0.5) * torch.exp(((1j * k0) * x) if isinstance(((1j * k0) * x), torch.Tensor) else torch.tensor(float(((1j * k0) * x))))) * torch.exp(((-((x - x0) ** 2)) / ((2 * σ) ** 2)) if isinstance(((-((x - x0) ** 2)) / ((2 * σ) ** 2)), torch.Tensor) else torch.tensor(float(((-((x - x0) ** 2)) / ((2 * σ) ** 2))))))
++ψ0 = ((((1 / (σ * torch.sqrt(3.14 if isinstance(3.14, torch.Tensor) else torch.tensor(float(3.14))))) ** 0.5) * torch.exp(((1j * k0) * x) if isinstance(((1j * k0) * x), torch.Tensor) else torch.tensor(float(((1j * k0) * x))))) * torch.exp(((-((x - x0) ** 2)) / (2 * (σ ** 2))) if isinstance(((-((x - x0) ** 2)) / (2 * (σ ** 2))), torch.Tensor) else torch.tensor(float(((-((x - x0) ** 2)) / (2 * (σ ** 2)))))))
+ V = make_potential(1.8)
+ true_values = solver(V)
+ guess_barrier_height = torch.tensor(6.0, requires_grad=True)
+diff --git a/tutorials/torch_code/neural_ode.py b/tutorials/torch_code/neural_ode.py
+index b354365..153f2b7 100644
+--- a/tutorials/torch_code/neural_ode.py
++++ b/tutorials/torch_code/neural_ode.py
+@@ -134,7 +134,7 @@ class ODEFunc(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         h1 = tanh(((self.W1 @ x) + self.B1))
+         out = ((self.W2 @ h1) + self.B2)
+         return out
+@@ -142,18 +142,18 @@ class ODEFunc(nn.Module):
+ class AdamOptimizer(nn.Module):
+     def __init__(self, lr, beta1, beta2, eps, t, m, v):
+         super().__init__()
+-        self.lr = torch.as_tensor(lr).float()
+-        self.beta1 = torch.as_tensor(beta1).float()
+-        self.beta2 = torch.as_tensor(beta2).float()
+-        self.eps = torch.as_tensor(eps).float()
+-        self.t = torch.as_tensor(t).float()
+-        self.m = torch.as_tensor(m).float()
+-        self.v = torch.as_tensor(v).float()
++        self.lr = torch.as_tensor(lr).to(torch.get_default_dtype())
++        self.beta1 = torch.as_tensor(beta1).to(torch.get_default_dtype())
++        self.beta2 = torch.as_tensor(beta2).to(torch.get_default_dtype())
++        self.eps = torch.as_tensor(eps).to(torch.get_default_dtype())
++        self.t = torch.as_tensor(t).to(torch.get_default_dtype())
++        self.m = torch.as_tensor(m).to(torch.get_default_dtype())
++        self.v = torch.as_tensor(v).to(torch.get_default_dtype())
+ 
+     def step(self, param, grad):
+         this = self
+-        param = torch.as_tensor(param, device=DEVICE).float()
+-        grad = torch.as_tensor(grad, device=DEVICE).float()
++        param = torch.as_tensor(param, device=DEVICE).to(torch.get_default_dtype())
++        grad = torch.as_tensor(grad, device=DEVICE).to(torch.get_default_dtype())
+         with torch.no_grad():
+             self.t.copy_((self.t + 1.0))
+         with torch.no_grad():
+diff --git a/tutorials/torch_code/norm_flow.py b/tutorials/torch_code/norm_flow.py
+index 76f71ad..a28dd23 100644
+--- a/tutorials/torch_code/norm_flow.py
++++ b/tutorials/torch_code/norm_flow.py
+@@ -70,7 +70,7 @@ class RealNVP(nn.Module):
+ 
+     def coupling(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         x1 = x[:int(self.n)]
+         x2 = x[int(self.n):]
+         s = linear(relu(linear(x1, self.W1_s, self.b1_s)), self.W2_s, self.b2_s)
+@@ -79,7 +79,7 @@ class RealNVP(nn.Module):
+ 
+     def coupling_inv(self, y):
+         this = self
+-        y = torch.as_tensor(y, device=DEVICE).float()
++        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
+         y1 = y[:int(self.n)]
+         y2 = y[int(self.n):]
+         s = linear(relu(linear(y1, self.W1_s, self.b1_s)), self.W2_s, self.b2_s)
+@@ -88,25 +88,25 @@ class RealNVP(nn.Module):
+ 
+     def log_det(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         x1 = x[:int(self.n)]
+         s = linear(relu(linear(x1, self.W1_s, self.b1_s)), self.W2_s, self.b2_s)
+         return torch.sum(s if isinstance(s, torch.Tensor) else torch.tensor(float(s)))
+ 
+     def forward_z(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         return self.coupling(x)
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         z = self.forward_z(x)
+         return (log_pz(z, self.d) + self.log_det(x))
+ 
+     def inverse(self, z):
+         this = self
+-        z = torch.as_tensor(z, device=DEVICE).float()
++        z = torch.as_tensor(z, device=DEVICE).to(torch.get_default_dtype())
+         return self.coupling_inv(z)
+ 
+     def sample(self):
+@@ -116,14 +116,14 @@ class RealNVP(nn.Module):
+ 
+     def loss(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         return (-self(x))
+ 
+     def train(self, X, epochs, lr, len_train):
+         this = self
+-        X = torch.as_tensor(X, device=DEVICE).float()
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
+-        len_train = torch.as_tensor(len_train, device=DEVICE).float()
++        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
++        len_train = torch.as_tensor(len_train, device=DEVICE).to(torch.get_default_dtype())
+         losses = torch.stack([(i * 0) for _fi_i in range(int(epochs)) for i in [torch.tensor(float(_fi_i), device=DEVICE)]])
+         for epoch in range(int(0), int(epochs)):
+             total = 0
+@@ -141,8 +141,8 @@ class RealNVP(nn.Module):
+ 
+     def test(self, Y, len_test):
+         this = self
+-        Y = torch.as_tensor(Y, device=DEVICE).float()
+-        len_test = torch.as_tensor(len_test, device=DEVICE).float()
++        Y = torch.as_tensor(Y, device=DEVICE).to(torch.get_default_dtype())
++        len_test = torch.as_tensor(len_test, device=DEVICE).to(torch.get_default_dtype())
+         total = 0
+         for i in range(int(0), int(len_test)):
+             total = total + self.loss(Y[int(i)])
+@@ -150,13 +150,13 @@ class RealNVP(nn.Module):
+ 
+     def evaluate(self, num, len):
+         this = self
+-        num = torch.as_tensor(num, device=DEVICE).float()
+-        len = torch.as_tensor(len, device=DEVICE).float()
++        num = torch.as_tensor(num, device=DEVICE).to(torch.get_default_dtype())
++        len = torch.as_tensor(len, device=DEVICE).to(torch.get_default_dtype())
+         return ((num / (self.d * torch.log(2.0 if isinstance(2.0, torch.Tensor) else torch.tensor(float(2.0))))) + 8.0)
+ 
+     def update_params(self, lr, learnable_grads):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         with torch.no_grad():
+             self.W1_s.copy_((self.W1_s - (lr * learnable_grads[int(0)])))
+         with torch.no_grad():
+diff --git a/tutorials/torch_code/tfn_tutorial.py b/tutorials/torch_code/tfn_tutorial.py
+index 9b36efa..4dd53ca 100644
+--- a/tutorials/torch_code/tfn_tutorial.py
++++ b/tutorials/torch_code/tfn_tutorial.py
+@@ -253,10 +253,10 @@ class MOIModel(nn.Module):
+ 
+     def forward(self, points, masses, centers, gamma):
+         this = self
+-        points = torch.as_tensor(points, device=DEVICE).float()
+-        masses = torch.as_tensor(masses, device=DEVICE).float()
+-        centers = torch.as_tensor(centers, device=DEVICE).float()
+-        gamma = torch.as_tensor(gamma, device=DEVICE).float()
++        points = torch.as_tensor(points, device=DEVICE).to(torch.get_default_dtype())
++        masses = torch.as_tensor(masses, device=DEVICE).to(torch.get_default_dtype())
++        centers = torch.as_tensor(centers, device=DEVICE).to(torch.get_default_dtype())
++        gamma = torch.as_tensor(gamma, device=DEVICE).to(torch.get_default_dtype())
+         rij = difference_matrix(points)
+         dij = distance_matrix(rij)
+         y2 = Y2(rij)
+@@ -281,7 +281,7 @@ class MOIModel(nn.Module):
+ 
+     def train(self, steps, lr):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         last_loss = 0
+         current_loss = 0
+         for step in range(int(0), int(steps)):
+@@ -305,7 +305,7 @@ class MOIModel(nn.Module):
+ 
+     def update_params(self, lr, learnable_grads):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         with torch.no_grad():
+             self.w1_0.copy_((self.w1_0 - (lr * learnable_grads[int(0)])))
+         with torch.no_grad():
+diff --git a/tutorials/torch_code/undirected_graph.py b/tutorials/torch_code/undirected_graph.py
+index d3e164c..70dc65d 100644
+--- a/tutorials/torch_code/undirected_graph.py
++++ b/tutorials/torch_code/undirected_graph.py
+@@ -32,7 +32,7 @@ class UndirectedGraph(nn.Module):
+ 
+     def degree(self, u):
+         this = self
+-        u = torch.as_tensor(u, device=DEVICE).float()
++        u = torch.as_tensor(u, device=DEVICE).to(torch.get_default_dtype())
+         m = self.adjacency
+         r = m[int(u)]
+         return torch.sum(r if isinstance(r, torch.Tensor) else torch.tensor(float(r)))
+@@ -40,7 +40,7 @@ class UndirectedGraph(nn.Module):
+     def sq_degree_sum(self, s):
+         this = self
+         n = int(self.adjacency.shape[0])
+-        s = torch.as_tensor(s, device=DEVICE).float()
++        s = torch.as_tensor(s, device=DEVICE).to(torch.get_default_dtype())
+         m = self.adjacency
+         acc = 0
+         for i in range(int(0), int(n)):
+@@ -58,7 +58,7 @@ class UndirectedGraph(nn.Module):
+     def add_weighted_edge(self, u, v, w):
+         this = self
+         n = int(self.adjacency.shape[0])
+-        w = torch.as_tensor(w, device=DEVICE).float()
++        w = torch.as_tensor(w, device=DEVICE).to(torch.get_default_dtype())
+         m = self.adjacency
+         new_adj = torch.stack([torch.stack([m[int(a), int(b)] for _fi_b in range(int(n)) for b in [torch.tensor(float(_fi_b), device=DEVICE)]]) for _fi_a in range(int(n)) for a in [torch.tensor(float(_fi_a), device=DEVICE)]])
+         new_adj[int(u), int(v)] = w
+diff --git a/tutorials/torch_code/vae_mnist.py b/tutorials/torch_code/vae_mnist.py
+index 3ea7e94..423ffaf 100644
+--- a/tutorials/torch_code/vae_mnist.py
++++ b/tutorials/torch_code/vae_mnist.py
+@@ -36,7 +36,7 @@ class Encoder(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         he = tanh(((x @ self.We) + self.be))
+         μ = ((he @ self.Wμ) + self.bμ)
+         lv = ((he @ self.Wl) + self.bl)
+@@ -44,7 +44,7 @@ class Encoder(nn.Module):
+ 
+     def update_params(self, lr, learnable_grads):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         with torch.no_grad():
+             self.We.copy_((self.We - (lr * learnable_grads[int(0)])))
+         with torch.no_grad():
+@@ -69,13 +69,13 @@ class Decoder(nn.Module):
+ 
+     def forward(self, z):
+         this = self
+-        z = torch.as_tensor(z, device=DEVICE).float()
++        z = torch.as_tensor(z, device=DEVICE).to(torch.get_default_dtype())
+         hid = tanh(((z @ self.Wa) + self.ba))
+         return sigmoid(((hid @ self.Wo) + self.bo))
+ 
+     def update_params(self, lr, learnable_grads):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         with torch.no_grad():
+             self.Wa.copy_((self.Wa - (lr * learnable_grads[int(0)])))
+         with torch.no_grad():
+@@ -97,7 +97,7 @@ class VariationalAutoEncoder(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         self.μ, self.lv = self.enc(x)
+         self.μ = self.μ
+         self.lv = self.lv
+@@ -109,17 +109,17 @@ class VariationalAutoEncoder(nn.Module):
+ 
+     def loss(self, target, x_hat):
+         this = self
+-        target = torch.as_tensor(target, device=DEVICE).float()
+-        x_hat = torch.as_tensor(x_hat, device=DEVICE).float()
++        target = torch.as_tensor(target, device=DEVICE).to(torch.get_default_dtype())
++        x_hat = torch.as_tensor(x_hat, device=DEVICE).to(torch.get_default_dtype())
+         kl = ((-0.5) * torch.sum((((1.0 + self.lv) - (self.μ ** 2)) - torch.exp(self.lv if isinstance(self.lv, torch.Tensor) else torch.tensor(float(self.lv)))) if isinstance((((1.0 + self.lv) - (self.μ ** 2)) - torch.exp(self.lv if isinstance(self.lv, torch.Tensor) else torch.tensor(float(self.lv)))), torch.Tensor) else torch.tensor(float((((1.0 + self.lv) - (self.μ ** 2)) - torch.exp(self.lv if isinstance(self.lv, torch.Tensor) else torch.tensor(float(self.lv))))))))
+         recon = (-torch.sum(((target * torch.log((x_hat + 1e-07) if isinstance((x_hat + 1e-07), torch.Tensor) else torch.tensor(float((x_hat + 1e-07))))) + ((1.0 - target) * torch.log(((1.0 - x_hat) + 1e-07) if isinstance(((1.0 - x_hat) + 1e-07), torch.Tensor) else torch.tensor(float(((1.0 - x_hat) + 1e-07)))))) if isinstance(((target * torch.log((x_hat + 1e-07) if isinstance((x_hat + 1e-07), torch.Tensor) else torch.tensor(float((x_hat + 1e-07))))) + ((1.0 - target) * torch.log(((1.0 - x_hat) + 1e-07) if isinstance(((1.0 - x_hat) + 1e-07), torch.Tensor) else torch.tensor(float(((1.0 - x_hat) + 1e-07)))))), torch.Tensor) else torch.tensor(float(((target * torch.log((x_hat + 1e-07) if isinstance((x_hat + 1e-07), torch.Tensor) else torch.tensor(float((x_hat + 1e-07))))) + ((1.0 - target) * torch.log(((1.0 - x_hat) + 1e-07) if isinstance(((1.0 - x_hat) + 1e-07), torch.Tensor) else torch.tensor(float(((1.0 - x_hat) + 1e-07))))))))))
+         return (kl + recon)
+ 
+     def train(self, X, epochs, lr, images):
+         this = self
+-        X = torch.as_tensor(X, device=DEVICE).float()
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
+-        images = torch.as_tensor(images, device=DEVICE).float()
++        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
++        images = torch.as_tensor(images, device=DEVICE).to(torch.get_default_dtype())
+         for epoch in range(int(0), int(epochs)):
+             for i in range(int(0), int(images)):
+                 x = torch.stack([torch.as_tensor(X[int(i)])])
+diff --git a/examples/torch_code/dep_types.py b/examples/torch_code/dep_types.py
+index 22535c8..43251ef 100644
+--- a/examples/torch_code/dep_types.py
++++ b/examples/torch_code/dep_types.py
+@@ -9,7 +9,7 @@ from physika.runtime import print
+ def dot(u, v, n=None):
+     if n is None:
+         n = int(u.shape[0])
+-    return torch.sum(torch.stack([torch.as_tensor((u[int(i)] * v[int(i)])) for i in range(int(n))]).float())
++    return torch.sum(torch.stack([torch.as_tensor((u[int(i)] * v[int(i)])) for i in range(int(n))]).to(torch.get_default_dtype()))
+ 
+ def append(u, v, n=None):
+     if n is None:
+@@ -28,7 +28,7 @@ def outer3(u, v, w, m=None, n=None, p=None):
+         n = int(v.shape[0])
+     if p is None:
+         p = int(w.shape[0])
+-    return torch.stack([torch.as_tensor(torch.stack([torch.as_tensor(torch.stack([torch.as_tensor(((u[int(i)] * v[int(j)]) * w[int(k)])) for k in range(int(p))]).float()) for j in range(int(n))])) for i in range(int(m))])
++    return torch.stack([torch.as_tensor(torch.stack([torch.as_tensor(torch.stack([torch.as_tensor(((u[int(i)] * v[int(j)]) * w[int(k)])) for k in range(int(p))]).to(torch.get_default_dtype())) for j in range(int(n))])) for i in range(int(m))])
+ 
+ def append_row(x, row, m=None, n=None):
+     if m is None:
+diff --git a/examples/torch_code/diff_for.py b/examples/torch_code/diff_for.py
+index ef760e7..c0cdd41 100644
+--- a/examples/torch_code/diff_for.py
++++ b/examples/torch_code/diff_for.py
+@@ -42,7 +42,7 @@ def cos_freqs(x):
+ def elementwise_sq(x, n=None):
+     if n is None:
+         n = int(x.shape[0])
+-    return torch.stack([torch.as_tensor((x[int(i)] ** 2)) for i in range(int(n))]).float()
++    return torch.stack([torch.as_tensor((x[int(i)] ** 2)) for i in range(int(n))]).to(torch.get_default_dtype())
+ 
+ # === Program ===
+ s0 = torch.tensor(2.0, requires_grad=True)
+diff --git a/examples/torch_code/example_complex.py b/examples/torch_code/example_complex.py
+index bd841dd..f407678 100644
+--- a/examples/torch_code/example_complex.py
++++ b/examples/torch_code/example_complex.py
+@@ -22,36 +22,36 @@ class A(nn.Module):
+ 
+     def f(self, y):
+         this = self
+-        y = torch.as_tensor(y, device=DEVICE).float()
++        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
+         return torch.abs((self.x ** y) if isinstance((self.x ** y), torch.Tensor) else torch.tensor(float((self.x ** y))))
+ 
+     def forward(self, y):
+         this = self
+-        y = torch.as_tensor(y, device=DEVICE).float()
++        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
+         f_value = self.f(y)
+         return compute_grad(f_value, self.x)
+ 
+ # === Program ===
+-x = torch.tensor((3 + 1j), dtype=torch.complex64)
+-y = torch.tensor((5 + 3j), dtype=torch.complex64)
++x = torch.tensor((3 + 1j), dtype=torch.tensor(1j).dtype)
++y = torch.tensor((5 + 3j), dtype=torch.tensor(1j).dtype)
+ print(x)
+ print(y)
+-complex_add = torch.tensor((x + y), dtype=torch.complex64)
++complex_add = torch.tensor((x + y), dtype=torch.tensor(1j).dtype)
+ print(complex_add)
+ print((x - y))
+-complex_mul = torch.tensor((x * y), dtype=torch.complex64)
++complex_mul = torch.tensor((x * y), dtype=torch.tensor(1j).dtype)
+ print(complex_mul)
+ print(magnitude(x))
+-array_imag = torch.tensor([1j, 2j, 3j], dtype=torch.complex64)
+-array_complex = torch.stack([torch.as_tensor((1 + 9j), dtype=torch.complex64), torch.as_tensor((7 + 2j), dtype=torch.complex64), torch.as_tensor((3 + 5j), dtype=torch.complex64)])
+-nested_complex = torch.tensor([[(1 + 2j), (3 + 4j)], [(4 + 9j), (7 + 2j)]], dtype=torch.complex64)
++array_imag = torch.tensor([1j, 2j, 3j], dtype=torch.tensor(1j).dtype)
++array_complex = torch.stack([torch.as_tensor((1 + 9j), dtype=torch.tensor(1j).dtype), torch.as_tensor((7 + 2j), dtype=torch.tensor(1j).dtype), torch.as_tensor((3 + 5j), dtype=torch.tensor(1j).dtype)])
++nested_complex = torch.tensor([[(1 + 2j), (3 + 4j)], [(4 + 9j), (7 + 2j)]], dtype=torch.tensor(1j).dtype)
+ print(array_imag)
+ print(array_complex)
+ print(nested_complex)
+-scalar_x = torch.tensor((1 + 3j), dtype=torch.complex64)
++scalar_x = torch.tensor((1 + 3j), dtype=torch.tensor(1j).dtype)
+ scalar_grad = compute_grad(f, scalar_x)
+ print(scalar_grad)
+-z = torch.as_tensor(torch.stack([torch.as_tensor((1 + 2j), dtype=torch.complex64), torch.as_tensor((3 + 1j), dtype=torch.complex64)])).requires_grad_(True).to(DEVICE)
++z = torch.as_tensor(torch.stack([torch.as_tensor((1 + 2j), dtype=torch.tensor(1j).dtype), torch.as_tensor((3 + 1j), dtype=torch.tensor(1j).dtype)])).requires_grad_(True).to(DEVICE)
+ loss = torch.sum((torch.abs(z if isinstance(z, torch.Tensor) else torch.tensor(float(z))) * torch.abs(z if isinstance(z, torch.Tensor) else torch.tensor(float(z)))) if isinstance((torch.abs(z if isinstance(z, torch.Tensor) else torch.tensor(float(z))) * torch.abs(z if isinstance(z, torch.Tensor) else torch.tensor(float(z)))), torch.Tensor) else torch.tensor(float((torch.abs(z if isinstance(z, torch.Tensor) else torch.tensor(float(z))) * torch.abs(z if isinstance(z, torch.Tensor) else torch.tensor(float(z)))))))
+ tensor_grad = compute_grad(loss, z)
+ print(tensor_grad)
+diff --git a/examples/torch_code/example_declarations.py b/examples/torch_code/example_declarations.py
+index 14b3924..c0cb824 100644
+--- a/examples/torch_code/example_declarations.py
++++ b/examples/torch_code/example_declarations.py
+@@ -38,11 +38,11 @@ print(print(n_macro))
+ print(print(n_ascii))
+ n_vector = torch.tensor([0, 1, 2, 3], device=DEVICE)
+ print(print(n_vector))
+-c_unicode = torch.tensor((3 + 1j), dtype=torch.complex64)
+-c_mathbb = torch.tensor((5 + 3j), dtype=torch.complex64)
++c_unicode = torch.tensor((3 + 1j), dtype=torch.tensor(1j).dtype)
++c_mathbb = torch.tensor((5 + 3j), dtype=torch.tensor(1j).dtype)
+ print(print(c_unicode))
+ print(print(c_mathbb))
+-c_vector = torch.stack([torch.as_tensor((1 + 2j), dtype=torch.complex64), torch.as_tensor((3 + 4j), dtype=torch.complex64)])
++c_vector = torch.stack([torch.as_tensor((1 + 2j), dtype=torch.tensor(1j).dtype), torch.as_tensor((3 + 4j), dtype=torch.tensor(1j).dtype)])
+ print(print(c_vector))
+ name = 'physika'
+ print(print(name))
+\ No newline at end of file
+diff --git a/examples/torch_code/example_gpu_support.py b/examples/torch_code/example_gpu_support.py
+index 03c86ef..bf1659d 100644
+--- a/examples/torch_code/example_gpu_support.py
++++ b/examples/torch_code/example_gpu_support.py
+@@ -14,8 +14,8 @@ class MatrixMultiply(nn.Module):
+ 
+     def forward(self, A, B):
+         this = self
+-        A = torch.as_tensor(A, device=DEVICE).float()
+-        B = torch.as_tensor(B, device=DEVICE).float()
++        A = torch.as_tensor(A, device=DEVICE).to(torch.get_default_dtype())
++        B = torch.as_tensor(B, device=DEVICE).to(torch.get_default_dtype())
+         return (A @ B)
+ 
+ # === Program ===
+diff --git a/examples/torch_code/example_lists.py b/examples/torch_code/example_lists.py
+index edda7c4..fd4300f 100644
+--- a/examples/torch_code/example_lists.py
++++ b/examples/torch_code/example_lists.py
+@@ -40,7 +40,7 @@ def f_return_list(x, y, z):
+ class A(nn.Module):
+     def __init__(self, x):
+         super().__init__()
+-        self.x = nn.ModuleList(x) if any(isinstance(i, nn.Module) for i in x) else torch.as_tensor(x).float() if all(isinstance(i, (int, float, torch.Tensor)) for i in x) else list(x)
++        self.x = nn.ModuleList(x) if any(isinstance(i, nn.Module) for i in x) else torch.as_tensor(x).to(torch.get_default_dtype()) if all(isinstance(i, (int, float, torch.Tensor)) for i in x) else list(x)
+ 
+     def get_list(self):
+         this = self
+@@ -48,15 +48,15 @@ class A(nn.Module):
+ 
+     def get_value_list(self, value1, value2):
+         this = self
+-        value1 = torch.as_tensor(value1, device=DEVICE).float()
+-        value2 = torch.as_tensor(value2, device=DEVICE).float()
++        value1 = torch.as_tensor(value1, device=DEVICE).to(torch.get_default_dtype())
++        value2 = torch.as_tensor(value2, device=DEVICE).to(torch.get_default_dtype())
+         results = [value1, value2]
+         return results
+ 
+ # === Program ===
+ x = torch.tensor([1.0, 2.0, 3.0], device=DEVICE)
+ y = torch.tensor([9.0, 3.0, 5.0, 1.0, 4.0], device=DEVICE)
+-complex_list = torch.tensor([1j, 2j, 3j], dtype=torch.complex64)
++complex_list = torch.tensor([1j, 2j, 3j], dtype=torch.tensor(1j).dtype)
+ simple_nested_list = [x, y]
+ nested_list = [1, 2, x, [x, y]]
+ mixed_list = [1, x, complex_list, [y, complex_list]]
+@@ -67,7 +67,7 @@ print(simple_nested_list)
+ print(nested_list)
+ print(mixed_list)
+ simple_index_x = x[int(0)]
+-simple_complex_index = torch.tensor(complex_list[int(1)], dtype=torch.complex64)
++simple_complex_index = torch.tensor(complex_list[int(1)], dtype=torch.tensor(1j).dtype)
+ index_simple_nested_list = simple_nested_list[int(0)]
+ index_nested_list = nested_list[int(3)]
+ index_mixed_list = mixed_list[int(3)]
+diff --git a/examples/torch_code/example_slicing.py b/examples/torch_code/example_slicing.py
+index d7523ab..1f54ac7 100644
+--- a/examples/torch_code/example_slicing.py
++++ b/examples/torch_code/example_slicing.py
+@@ -22,17 +22,17 @@ class SliceDemo(nn.Module):
+ 
+     def return_x(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         return x[:int(4)]
+ 
+     def return_y(self, y):
+         this = self
+-        y = torch.as_tensor(y, device=DEVICE).float()
++        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
+         return y[:, int(1)]
+ 
+     def return_z(self, z):
+         this = self
+-        z = torch.as_tensor(z, device=DEVICE).float()
++        z = torch.as_tensor(z, device=DEVICE).to(torch.get_default_dtype())
+         return z[:, int(1), int(0)]
+ 
+ # === Program ===
+diff --git a/examples/torch_code/example_symbolic.py b/examples/torch_code/example_symbolic.py
+index d734525..b21a2a5 100644
+--- a/examples/torch_code/example_symbolic.py
++++ b/examples/torch_code/example_symbolic.py
+@@ -16,10 +16,10 @@ print(f)
+ expr = u(x, y)
+ print(expr)
+ print(f.subs([(x, 3.0), (y, 4.0)]))
+-f = (((x ** 3) + ((2 * x) ** 2)) + x)
++f = (((x ** 3) + (2 * (x ** 2))) + x)
+ print(sp.diff(f, x))
+ expr = ((x ** 2) + (y ** 2))
+-f = (lambda *args: sp.lambdify([x, y], expr, modules='torch')(*[torch.as_tensor(a).float() if not isinstance(a, torch.Tensor) else a for a in args]))
++f = (lambda *args: sp.lambdify([x, y], expr, modules='torch')(*[torch.as_tensor(a).to(torch.get_default_dtype()) if not isinstance(a, torch.Tensor) else a for a in args]))
+ print(f(3.0, 4.0))
+ eq = sp.Eq(((2.0 * x) + 3.0), 7.0)
+ print(sp.solve(eq, x))
+\ No newline at end of file
+diff --git a/examples/torch_code/hnn.py b/examples/torch_code/hnn.py
+index 448b6ab..67323d2 100644
+--- a/examples/torch_code/hnn.py
++++ b/examples/torch_code/hnn.py
+@@ -43,7 +43,7 @@ class HamiltonianNet(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float().requires_grad_(True)
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype()).requires_grad_(True)
+         H = ((self.W2 @ tanh(((self.W1 @ x) + self.b1))) + self.b2)
+         partial_H_over_partial_x = compute_grad(H, x)
+         partial_h_over_partial_q = partial_H_over_partial_x[int(0), int(0)]
+@@ -52,9 +52,9 @@ class HamiltonianNet(nn.Module):
+ 
+     def train(self, train_X, train_y, epochs, lr):
+         this = self
+-        train_X = torch.as_tensor(train_X, device=DEVICE).float()
+-        train_y = torch.as_tensor(train_y, device=DEVICE).float()
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        train_X = torch.as_tensor(train_X, device=DEVICE).to(torch.get_default_dtype())
++        train_y = torch.as_tensor(train_y, device=DEVICE).to(torch.get_default_dtype())
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         for epoch in range(int(0), int(epochs)):
+             lo = 0
+             for i in range(int(0), int(8)):
+@@ -68,8 +68,8 @@ class HamiltonianNet(nn.Module):
+ 
+     def evaluate(self, X, y):
+         this = self
+-        X = torch.as_tensor(X, device=DEVICE).float()
+-        y = torch.as_tensor(y, device=DEVICE).float()
++        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
++        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
+         total_loss = 0
+         for j in range(int(0), int(8)):
+             pred = self(X[int(j)])
+@@ -79,7 +79,7 @@ class HamiltonianNet(nn.Module):
+ 
+     def update_params(self, lr, learnable_grads):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         for idx in range(len(learnable_grads)):
+             with torch.no_grad():
+                 self.learnable_params[int(idx)].copy_((self.learnable_params[int(idx)] - (lr * learnable_grads[int(idx)])))
+diff --git a/examples/torch_code/if_else_contexts.py b/examples/torch_code/if_else_contexts.py
+index 91a87c6..449dd93 100644
+--- a/examples/torch_code/if_else_contexts.py
++++ b/examples/torch_code/if_else_contexts.py
+@@ -43,7 +43,7 @@ class PiecewiseNet(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         if x > self.threshold:
+             y = (x * x)
+         else:
+@@ -52,8 +52,8 @@ class PiecewiseNet(nn.Module):
+ 
+     def loss(self, pred, target):
+         this = self
+-        pred = torch.as_tensor(pred, device=DEVICE).float()
+-        target = torch.as_tensor(target, device=DEVICE).float()
++        pred = torch.as_tensor(pred, device=DEVICE).to(torch.get_default_dtype())
++        target = torch.as_tensor(target, device=DEVICE).to(torch.get_default_dtype())
+         return ((pred - target) ** 2)
+ 
+ # === Program ===
+diff --git a/examples/torch_code/modulo.py b/examples/torch_code/modulo.py
+index da3c277..de03b13 100644
+--- a/examples/torch_code/modulo.py
++++ b/examples/torch_code/modulo.py
+@@ -33,16 +33,16 @@ def mod_wrt_dividend(x):
+ class Clock(nn.Module):
+     def __init__(self, period):
+         super().__init__()
+-        self.period = torch.as_tensor(period).float()
++        self.period = torch.as_tensor(period).to(torch.get_default_dtype())
+ 
+     def wrap(self, t):
+         this = self
+-        t = torch.as_tensor(t, device=DEVICE).float()
++        t = torch.as_tensor(t, device=DEVICE).to(torch.get_default_dtype())
+         return (t % self.period)
+ 
+     def wrap_all(self, ts):
+         this = self
+-        ts = torch.as_tensor(ts, device=DEVICE).float()
++        ts = torch.as_tensor(ts, device=DEVICE).to(torch.get_default_dtype())
+         return (ts % self.period)
+ 
+ # === Program ===
+diff --git a/examples/torch_code/networks.py b/examples/torch_code/networks.py
+index f6499e1..3d795ca 100644
+--- a/examples/torch_code/networks.py
++++ b/examples/torch_code/networks.py
+@@ -47,13 +47,13 @@ class OneLayerNet(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         return ((self.W1 @ σ(((self.W0 @ x) + self.b0))) + self.b1)
+ 
+     def loss(self, y, target):
+         this = self
+-        y = torch.as_tensor(y, device=DEVICE).float()
+-        target = torch.as_tensor(target, device=DEVICE).float()
++        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
++        target = torch.as_tensor(target, device=DEVICE).to(torch.get_default_dtype())
+         return ((y - target) ** 2.0)
+ 
+ class FullyConnectedNetwork(nn.Module):
+@@ -68,15 +68,15 @@ class FullyConnectedNetwork(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         for k in range(len(self.W)):
+             x = σ(((self.W[int(k)] @ x) + self.B[int(k)]))
+         return ((self.w @ x) + self.b)
+ 
+     def loss(self, y, target):
+         this = self
+-        y = torch.as_tensor(y, device=DEVICE).float()
+-        target = torch.as_tensor(target, device=DEVICE).float()
++        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
++        target = torch.as_tensor(target, device=DEVICE).to(torch.get_default_dtype())
+         return ((y - target) ** 2.0)
+ 
+ # === Program ===
+diff --git a/examples/torch_code/pendulum_rk4.py b/examples/torch_code/pendulum_rk4.py
+index 8f3598d..c489521 100644
+--- a/examples/torch_code/pendulum_rk4.py
++++ b/examples/torch_code/pendulum_rk4.py
+@@ -19,7 +19,7 @@ class RK4(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         k1 = pendulum(x)
+         k2 = pendulum((x + ((0.5 * self.dt) * k1)))
+         k3 = pendulum((x + ((0.5 * self.dt) * k2)))
+diff --git a/examples/torch_code/physika_class.py b/examples/torch_code/physika_class.py
+index d370cc4..6076085 100644
+--- a/examples/torch_code/physika_class.py
++++ b/examples/torch_code/physika_class.py
+@@ -31,7 +31,7 @@ class ExampleClass(nn.Module):
+ class ScalarClass(nn.Module):
+     def __init__(self, x):
+         super().__init__()
+-        self.x = torch.as_tensor(x).float()
++        self.x = torch.as_tensor(x).to(torch.get_default_dtype())
+ 
+     def return_member_variable(self):
+         this = self
+@@ -40,8 +40,8 @@ class ScalarClass(nn.Module):
+ class Vec(nn.Module):
+     def __init__(self, x, y):
+         super().__init__()
+-        self.x = torch.as_tensor(x).float()
+-        self.y = torch.as_tensor(y).float()
++        self.x = torch.as_tensor(x).to(torch.get_default_dtype())
++        self.y = torch.as_tensor(y).to(torch.get_default_dtype())
+ 
+     def dot(self, other):
+         this = self
+@@ -49,7 +49,7 @@ class Vec(nn.Module):
+ 
+     def scale(self, s):
+         this = self
+-        s = torch.as_tensor(s, device=DEVICE).float()
++        s = torch.as_tensor(s, device=DEVICE).to(torch.get_default_dtype())
+         return Vec((self.x * s), (self.y * s))
+ 
+     def norm_sq(self):
+@@ -59,9 +59,9 @@ class Vec(nn.Module):
+ class Particle2d(nn.Module):
+     def __init__(self, pos, vel, mass):
+         super().__init__()
+-        self.pos = torch.as_tensor(pos).float()
+-        self.vel = torch.as_tensor(vel).float()
+-        self.mass = torch.as_tensor(mass).float()
++        self.pos = torch.as_tensor(pos).to(torch.get_default_dtype())
++        self.vel = torch.as_tensor(vel).to(torch.get_default_dtype())
++        self.mass = torch.as_tensor(mass).to(torch.get_default_dtype())
+ 
+     def kinetic_energy(self):
+         this = self
+@@ -69,8 +69,8 @@ class Particle2d(nn.Module):
+ 
+     def step(self, force, dt):
+         this = self
+-        force = torch.as_tensor(force, device=DEVICE).float()
+-        dt = torch.as_tensor(dt, device=DEVICE).float()
++        force = torch.as_tensor(force, device=DEVICE).to(torch.get_default_dtype())
++        dt = torch.as_tensor(dt, device=DEVICE).to(torch.get_default_dtype())
+         acc = (force * (1.0 / self.mass))
+         new_vel = (self.vel + (acc * dt))
+         new_pos = (self.pos + (self.vel * dt))
+@@ -79,7 +79,7 @@ class Particle2d(nn.Module):
+ class A(nn.Module):
+     def __init__(self, x):
+         super().__init__()
+-        self.x = torch.as_tensor(x).float()
++        self.x = torch.as_tensor(x).to(torch.get_default_dtype())
+ 
+ class B(nn.Module):
+     def __init__(self, objA):
+diff --git a/examples/torch_code/spring_pendulum_rk4.py b/examples/torch_code/spring_pendulum_rk4.py
+index 750a44b..d85d073 100644
+--- a/examples/torch_code/spring_pendulum_rk4.py
++++ b/examples/torch_code/spring_pendulum_rk4.py
+@@ -19,7 +19,7 @@ class RK4(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         k1 = spring_pendulum(x)
+         k2 = spring_pendulum((x + ((0.5 * self.dt) * k1)))
+         k3 = spring_pendulum((x + ((0.5 * self.dt) * k2)))
+diff --git a/examples/torch_code/train_fully_connected.py b/examples/torch_code/train_fully_connected.py
+index cb799dc..ade6c61 100644
+--- a/examples/torch_code/train_fully_connected.py
++++ b/examples/torch_code/train_fully_connected.py
+@@ -50,7 +50,7 @@ class FullyConnectedNetwork(nn.Module):
+ 
+     def forward(self, x):
+         this = self
+-        x = torch.as_tensor(x, device=DEVICE).float()
++        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
+         for k in range(int(0), int(2)):
+             x = sigma(((self.W[int(k)] @ x) + self.B[int(k)]))
+         results = ((self.w @ x) + self.b)
+@@ -58,15 +58,15 @@ class FullyConnectedNetwork(nn.Module):
+ 
+     def loss(self, y, target):
+         this = self
+-        y = torch.as_tensor(y, device=DEVICE).float()
+-        target = torch.as_tensor(target, device=DEVICE).float()
++        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
++        target = torch.as_tensor(target, device=DEVICE).to(torch.get_default_dtype())
+         return ((y - target) ** 2.0)
+ 
+     def train(self, X, y, epochs, lr):
+         this = self
+-        X = torch.as_tensor(X, device=DEVICE).float()
+-        y = torch.as_tensor(y, device=DEVICE).float()
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
++        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         len_dataset = get_3d_array_depth(X)
+         last_loss = 0
+         for i in range(int(0), int(epochs)):
+@@ -82,8 +82,8 @@ class FullyConnectedNetwork(nn.Module):
+ 
+     def evaluate(self, X, y):
+         this = self
+-        X = torch.as_tensor(X, device=DEVICE).float()
+-        y = torch.as_tensor(y, device=DEVICE).float()
++        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
++        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
+         x = 1.5
+         len_dataset = get_3d_array_depth(X)
+         total_loss = 0
+@@ -95,7 +95,7 @@ class FullyConnectedNetwork(nn.Module):
+ 
+     def update_params(self, lr, learnable_grads):
+         this = self
+-        lr = torch.as_tensor(lr, device=DEVICE).float()
++        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+         for idx in range(len(learnable_grads)):
+             with torch.no_grad():
+                 self.learnable_params[int(idx)].copy_((self.learnable_params[int(idx)] - (lr * learnable_grads[int(idx)])))
+diff --git a/examples/torch_code/tuple_unpack.py b/examples/torch_code/tuple_unpack.py
+index 6189cfd..2bdd3cc 100644
+--- a/examples/torch_code/tuple_unpack.py
++++ b/examples/torch_code/tuple_unpack.py
+@@ -22,7 +22,7 @@ def unpack_array_in_function_call(n):
+ class Simple(nn.Module):
+     def __init__(self, v):
+         super().__init__()
+-        self.v = torch.as_tensor(v).float()
++        self.v = torch.as_tensor(v).to(torch.get_default_dtype())
+ 
+     def get(self):
+         this = self
+@@ -39,8 +39,8 @@ class Simple(nn.Module):
+ class Pair(nn.Module):
+     def __init__(self, a, b):
+         super().__init__()
+-        self.a = torch.as_tensor(a).float()
+-        self.b = torch.as_tensor(b).float()
++        self.a = torch.as_tensor(a).to(torch.get_default_dtype())
++        self.b = torch.as_tensor(b).to(torch.get_default_dtype())
+ 
+     def get(self):
+         this = self
+@@ -54,8 +54,8 @@ class Pair(nn.Module):
+ class Model(nn.Module):
+     def __init__(self, a, b):
+         super().__init__()
+-        self.a = torch.as_tensor(a).float()
+-        self.b = torch.as_tensor(b).float()
++        self.a = torch.as_tensor(a).to(torch.get_default_dtype())
++        self.b = torch.as_tensor(b).to(torch.get_default_dtype())
+ 
+     def pair(self):
+         this = self
+@@ -73,7 +73,7 @@ class Model(nn.Module):
+ class Grid(nn.Module):
+     def __init__(self, v):
+         super().__init__()
+-        self.v = torch.as_tensor(v).float()
++        self.v = torch.as_tensor(v).to(torch.get_default_dtype())
+ 
+     def compute(self, n):
+         this = self
+@@ -87,8 +87,8 @@ class Grid(nn.Module):
+ class Point(nn.Module):
+     def __init__(self, x, y):
+         super().__init__()
+-        self.x = torch.as_tensor(x).float()
+-        self.y = torch.as_tensor(y).float()
++        self.x = torch.as_tensor(x).to(torch.get_default_dtype())
++        self.y = torch.as_tensor(y).to(torch.get_default_dtype())
+ 
+     def get(self):
+         this = self
+@@ -97,10 +97,10 @@ class Point(nn.Module):
+ class Vec4(nn.Module):
+     def __init__(self, w, x, y, z):
+         super().__init__()
+-        self.w = torch.as_tensor(w).float()
+-        self.x = torch.as_tensor(x).float()
+-        self.y = torch.as_tensor(y).float()
+-        self.z = torch.as_tensor(z).float()
++        self.w = torch.as_tensor(w).to(torch.get_default_dtype())
++        self.x = torch.as_tensor(x).to(torch.get_default_dtype())
++        self.y = torch.as_tensor(y).to(torch.get_default_dtype())
++        self.z = torch.as_tensor(z).to(torch.get_default_dtype())
+ 
+     def f(self):
+         this = self
+@@ -109,8 +109,8 @@ class Vec4(nn.Module):
+ class Tensors(nn.Module):
+     def __init__(self, a, b):
+         super().__init__()
+-        self.a = torch.as_tensor(a).float()
+-        self.b = torch.as_tensor(b).float()
++        self.a = torch.as_tensor(a).to(torch.get_default_dtype())
++        self.b = torch.as_tensor(b).to(torch.get_default_dtype())
+ 
+     def sum_parts(self):
+         this = self
+@@ -120,8 +120,8 @@ class Tensors(nn.Module):
+ class Vec2(nn.Module):
+     def __init__(self, x, y):
+         super().__init__()
+-        self.x = torch.as_tensor(x).float()
+-        self.y = torch.as_tensor(y).float()
++        self.x = torch.as_tensor(x).to(torch.get_default_dtype())
++        self.y = torch.as_tensor(y).to(torch.get_default_dtype())
+ 
+     def f(self):
+         this = self
+@@ -130,11 +130,11 @@ class Vec2(nn.Module):
+ class A(nn.Module):
+     def __init__(self, x, y, z, c1, c2, total1, total2):
+         super().__init__()
+-        self.x = torch.as_tensor(x).float()
+-        self.y = torch.as_tensor(y).float()
+-        self.z = torch.as_tensor(z).float()
+-        self.c1 = torch.as_tensor(c1).float()
+-        self.c2 = torch.as_tensor(c2).float()
++        self.x = torch.as_tensor(x).to(torch.get_default_dtype())
++        self.y = torch.as_tensor(y).to(torch.get_default_dtype())
++        self.z = torch.as_tensor(z).to(torch.get_default_dtype())
++        self.c1 = torch.as_tensor(c1).to(torch.get_default_dtype())
++        self.c2 = torch.as_tensor(c2).to(torch.get_default_dtype())
+         self.total1 = int(total1)
+         self.total2 = int(total2)
+ 
+diff --git a/examples/ast/example_symbolic.py b/examples/ast/example_symbolic.py
+index cff4577..8821e96 100644
+--- a/examples/ast/example_symbolic.py
++++ b/examples/ast/example_symbolic.py
+@@ -29,7 +29,7 @@ EXPECTED = {'functions': {},
+               ('add',
+                ('add',
+                 ('pow', ('var', 'x'), ('num', 3)),
+-                ('pow', ('mul', ('num', 2), ('var', 'x')), ('num', 2))),
++                ('mul', ('num', 2), ('pow', ('var', 'x'), ('num', 2)))),
+                ('var', 'x')),
+               22),
+              ('expr', ('call', 'diff', [('var', 'f'), ('var', 'x')]), 0),
+diff --git a/tests/test_gpu_support.py b/tests/test_gpu_support.py
+index 6bcb910..bddff80 100644
+--- a/tests/test_gpu_support.py
++++ b/tests/test_gpu_support.py
+@@ -52,6 +52,6 @@ class TestGPUsupport:
+                           "obj: MatrixMultiply = MatrixMultiply(1.0)")
+         ast = parse_source_to_ast(physika_source)
+         torch_code = from_ast_to_torch(ast)
+-        assert "A = torch.as_tensor(A, device=DEVICE).float()" in torch_code
+-        assert "B = torch.as_tensor(B, device=DEVICE).float()" in torch_code
++        assert "A = torch.as_tensor(A, device=DEVICE).to(torch.get_default_dtype())" in torch_code
++        assert "B = torch.as_tensor(B, device=DEVICE).to(torch.get_default_dtype())" in torch_code
+         assert "obj = MatrixMultiply(1.0).to(DEVICE)" in torch_code
+diff --git a/tests/test_features/test_classes.py b/tests/test_features/test_classes.py
+index f47e7e0..a73bd15 100644
+--- a/tests/test_features/test_classes.py
++++ b/tests/test_features/test_classes.py
+@@ -284,7 +284,7 @@ class TestEmitMethod:
+                              body=("var", "s"))
+         lines = emit_method(method, [], [], lambda node: node[1], True)
+         # conversion line must appear before the return
+-        assert any("torch.as_tensor(s, device=DEVICE).float()" in ln
++        assert any("torch.as_tensor(s, device=DEVICE).to(torch.get_default_dtype())" in ln
+                    for ln in lines)
+ 
+     def test_tuple_return(self):
+@@ -320,7 +320,7 @@ class TestGenerateClass:
+         assert "class Particle(nn.Module):" in code
+ 
+         # mass field should be learnable
+-        assert "torch.as_tensor(mass).float()" in code
++        assert "torch.as_tensor(mass).to(torch.get_default_dtype())" in code
+         assert "nn.Parameter" not in code
+ 
+         # check method
+@@ -691,7 +691,7 @@ class TestClassForwardRules:
+         code = emit(("class_def", "Particle", class_def))
+         assert "class Particle(nn.Module):" in code
+         assert "def __init__(self, mass):" in code
+-        assert "torch.as_tensor(mass).float()" in code
++        assert "torch.as_tensor(mass).to(torch.get_default_dtype())" in code
+ 
+ 
+ class TestPhysikaClass:
+@@ -846,7 +846,7 @@ class TestnnModuleList:
+         expected = (
+             "self.layers = nn.ModuleList(layers) "
+             "if any(isinstance(i, nn.Module) for i in layers) "
+-            "else torch.as_tensor(layers).float() "
++            "else torch.as_tensor(layers).to(torch.get_default_dtype()) "
+             "if all(isinstance(i, (int, float, torch.Tensor)) for i in layers) "  # noqa
+             "else list(layers)")
+         assert expected in pytorch_code
+diff --git a/tests/test_cic/test_torch_lowering.py b/tests/test_cic/test_torch_lowering.py
+index a478aa3..04c91ed 100644
+--- a/tests/test_cic/test_torch_lowering.py
++++ b/tests/test_cic/test_torch_lowering.py
+@@ -370,7 +370,7 @@ class TestLower:
+         expr = app(c("Vec.tabulate"), REAL, Lit(3), Lam("i", NAT, body))
+         assert lower(expr, {}, Environment(),
+                      ()) == ("torch.stack([torch.as_tensor((2.0 * 1.0)) "
+-                             "for i in range(int(3))]).float()")
++                             "for i in range(int(3))]).to(torch.get_default_dtype())")
+ 
+     def test_foldl_emits_a_fold(self):
+         """
+@@ -389,7 +389,7 @@ class TestLower:
+         """
+         x = fv("x0")
+         assert lower(app(c("sin"), x), {x.id: "x"}, Environment(),
+-                     ()) == ("torch.sin(torch.as_tensor(x).float())")
++                     ()) == ("torch.sin(torch.as_tensor(x).to(torch.get_default_dtype()))")
+ 
+     def test_abs_does_not_float(self):
+         """``abs`` keeps its dtype so a complex tensor is not truncated."""
+diff --git a/tests/test_utils/test_ast_utils.py b/tests/test_utils/test_ast_utils.py
+index a57ba51..1bf88eb 100644
+--- a/tests/test_utils/test_ast_utils.py
++++ b/tests/test_utils/test_ast_utils.py
+@@ -983,7 +983,7 @@ class TestGenerateStatement:
+                                   set()) == 'x = 3.0'
+         assert generate_statement(
+             ("decl", "x", "ℂ", ("num", 3j), 1),
+-            set()) == 'x = torch.tensor(3j, dtype=torch.complex64)'
++            set()) == 'x = torch.tensor(3j, dtype=torch.tensor(1j).dtype)'
+         assert generate_statement(
+             ("decl", "t",
+              ("tensor", [(3, "invariant")]), ("array", [("num", 1.0),
+@@ -995,7 +995,7 @@ class TestGenerateStatement:
+              ("tensor", [(3, "invariant")]), ("array", [("complex", 1j),
+                                                         ("complex", 2j),
+                                                         ("complex", 3j)]), 1),
+-            set()) == 't = torch.tensor([1j, 2j, 3j], dtype=torch.complex64)'
++            set()) == 't = torch.tensor([1j, 2j, 3j], dtype=torch.tensor(1j).dtype)'
+ 
+     def test_solve_decl_statement(self):
+         """
