@@ -41,7 +41,7 @@ class NeuralFluxLimiter(nn.Module):
 
     def forward(self, r):
         this = self
-        r = torch.as_tensor(r, device=DEVICE).float()
+        r = torch.as_tensor(r, device=DEVICE).to(torch.get_default_dtype())
         rc = (0.5 * ((r + 10.0) - torch.abs((r - 10.0) if isinstance((r - 10.0), torch.Tensor) else torch.tensor(float((r - 10.0))))))
         rc = (0.5 * ((rc - 2.0) + torch.abs((rc + 2.0) if isinstance((rc + 2.0), torch.Tensor) else torch.tensor(float((rc + 2.0))))))
         w_in = self.θ[int(0)]
@@ -56,7 +56,7 @@ class NeuralFluxLimiter(nn.Module):
 
     def solve(self, ic):
         this = self
-        ic = torch.as_tensor(ic, device=DEVICE).float()
+        ic = torch.as_tensor(ic, device=DEVICE).to(torch.get_default_dtype())
         ρ = zero_1d_array(Nx)
         u0 = zero_1d_array(Nx)
         p0 = zero_1d_array(Nx)
@@ -97,8 +97,8 @@ class NeuralFluxLimiter(nn.Module):
 
     def loss_ic(self, ic, target):
         this = self
-        ic = torch.as_tensor(ic, device=DEVICE).float()
-        target = torch.as_tensor(target, device=DEVICE).float()
+        ic = torch.as_tensor(ic, device=DEVICE).to(torch.get_default_dtype())
+        target = torch.as_tensor(target, device=DEVICE).to(torch.get_default_dtype())
         pred = self.solve(ic)
         diff = (pred - target)
         l = torch.mean((diff * diff) if isinstance((diff * diff), torch.Tensor) else torch.tensor(float((diff * diff))))
@@ -106,16 +106,16 @@ class NeuralFluxLimiter(nn.Module):
 
     def evaluate(self, X, Y):
         this = self
-        X = torch.as_tensor(X, device=DEVICE).float()
-        Y = torch.as_tensor(Y, device=DEVICE).float()
+        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
+        Y = torch.as_tensor(Y, device=DEVICE).to(torch.get_default_dtype())
         l = self.loss_ic(X[int(0)], Y[int(0)])
         return l
 
     def train(self, X, Y, epochs, lr):
         this = self
-        X = torch.as_tensor(X, device=DEVICE).float()
-        Y = torch.as_tensor(Y, device=DEVICE).float()
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
+        Y = torch.as_tensor(Y, device=DEVICE).to(torch.get_default_dtype())
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         last = 0
         for e in range(int(0), int(epochs)):
             for j in range(int(0), int(1)):
@@ -127,7 +127,7 @@ class NeuralFluxLimiter(nn.Module):
 
     def update_params(self, lr, learnable_grads):
         this = self
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         β1 = 0.9
         β2 = 0.999
         with torch.no_grad():

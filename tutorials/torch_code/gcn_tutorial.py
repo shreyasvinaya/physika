@@ -97,9 +97,9 @@ class GCNModel(nn.Module):
 
     def forward(self, A, H, sz):
         this = self
-        A = torch.as_tensor(A, device=DEVICE).float()
-        H = torch.as_tensor(H, device=DEVICE).float()
-        sz = torch.as_tensor(sz, device=DEVICE).float()
+        A = torch.as_tensor(A, device=DEVICE).to(torch.get_default_dtype())
+        H = torch.as_tensor(H, device=DEVICE).to(torch.get_default_dtype())
+        sz = torch.as_tensor(sz, device=DEVICE).to(torch.get_default_dtype())
         A_hat = normalize_adj(A)
         H1 = sigma((A_hat @ (H @ self.W1)))
         pooled = masked_graph_sum_pool(H1, sz)
@@ -108,7 +108,7 @@ class GCNModel(nn.Module):
 
     def train(self, epochs, lr):
         this = self
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         len_train_X = get_1d_array_length(train_sizes)
         loss = 0
         for i in range(int(0), int(epochs)):
@@ -140,7 +140,7 @@ class GCNModel(nn.Module):
 
     def update_params(self, lr, learnable_grads):
         this = self
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         with torch.no_grad():
             self.W1.copy_((self.W1 - (lr * learnable_grads[int(0)])))
         with torch.no_grad():

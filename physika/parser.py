@@ -21,7 +21,7 @@ precedence = (
     ("left", "MATMUL"),
     ("right", "POWER"),
     (
-        "left", "LBRACKET"
+        "left", "LBRACKET", "DOT"
     ),  # parse [ before doing arithmetic operations for multiple iter indexing
     ("right", "EQUALS"),
 )
@@ -1380,29 +1380,19 @@ def p_term_binop(p):
     """term : term TIMES factor
             | term DIVIDE factor
             | term MOD factor
-            | term MATMUL factor
-            | term POWER factor"""
-    # Binary operations using ``*``, ``/``, ``%``, ``@`` and ``**`` symbols,
-    # all left-associative at the same precedence level.
-    # Example:
-    #   a * b / c   ->   (a * b) / c
-    #   a % b * c   ->   (a % b) * c
-    # Parameters:
-    #   p[1] - left term
-    #   p[2] - operator token ("*", "/", "%", "@" or "**")
-    #   p[3] - right factor
-    # Returns:
-    #   ("mul" | "div" | "mod" | "matmul" | "pow", left, right)
-    if p[2] == "*":
-        p[0] = ("mul", p[1], p[3])
-    elif p[2] == "/":
-        p[0] = ("div", p[1], p[3])
-    elif p[2] == "%":
-        p[0] = ("mod", p[1], p[3])
-    elif p[2] == "**":
-        p[0] = ("pow", p[1], p[3])
-    else:  # @
-        p[0] = ("matmul", p[1], p[3])
+            | term MATMUL factor"""
+    op = {"*": "mul", "/": "div", "%": "mod", "@": "matmul"}
+    p[0] = (op[p[2]], p[1], p[3])
+
+
+def p_factor_power(p):
+    """factor : factor POWER factor"""
+    p[0] = ("pow", p[1], p[3])
+
+
+def p_factor_call_index(p):
+    """factor : ID LPAREN args RPAREN LBRACKET expr RBRACKET"""
+    p[0] = ("chain_index", ("call", p[1], p[3]), p[6])
 
 
 # Factors

@@ -13,6 +13,22 @@ import builtins
 DEVICE = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 
+def tanh(x: Any) -> torch.Tensor:
+    """Return the hyperbolic tangent of a scalar or tensor."""
+    return torch.tanh(torch.as_tensor(x))
+
+
+def imag(x: Any) -> torch.Tensor:
+    """Return the imaginary component, including zero for real inputs."""
+    value = torch.as_tensor(x)
+    return value.imag if value.is_complex() else torch.zeros_like(value)
+
+
+def atan2(y: Any, x: Any) -> torch.Tensor:
+    """Return the quadrant-aware angle in radians for scalars or tensors."""
+    return torch.atan2(torch.as_tensor(y), torch.as_tensor(x))
+
+
 def print(value: Any, unit_str: str = "") -> None:
     """Pretty-print a Physika value with its inferred type annotation.
 
@@ -101,7 +117,8 @@ def solve(*equations: str, **known_vars: float) -> tuple[torch.Tensor, ...]:
     n = len(unknowns)
     use_complex = any('i' in rhs for _, rhs in parsed)
 
-    dtype = torch.complex64 if use_complex else torch.float32
+    dtype = torch.tensor(
+        1j).dtype if use_complex else torch.get_default_dtype()
     A = torch.zeros((n, n), dtype=dtype)
     b = torch.zeros(n, dtype=dtype)
 
@@ -343,7 +360,8 @@ def compute_grad(
     if callable(f):
         # Evaluate f on a fresh leaf so the tape is always clean.
         if isinstance(x, torch.Tensor) and x.dim() > 0:
-            x_leaf = x.detach().clone().float().requires_grad_(True)
+            x_leaf = x.detach().clone().to(
+                torch.get_default_dtype()).requires_grad_(True)
         else:
             x_val = x.item() if isinstance(x, torch.Tensor) else float(x)
             x_leaf = torch.tensor(x_val, requires_grad=True)
@@ -357,7 +375,7 @@ def compute_grad(
         else:
             # Vector/tensor output (f: ℝ -> ℝ[n,...])
             # return Jacobian df/dx
-            x_tensor = x_leaf.detach().float()
+            x_tensor = x_leaf.detach().to(torch.get_default_dtype())
             jac = torch.func.jacrev(f)(
                 x_tensor
             )  # jacrev allows one backward pass per output row, vectorised over rows (vmap)  # noqa
@@ -423,7 +441,7 @@ def simulate(
     >>> simulate(pendulum_model, [0.5, 0.0], 1000, 0.01)
     """
     import matplotlib.pyplot as plt
-    x = torch.as_tensor(x0).float()
+    x = torch.as_tensor(x0).to(torch.get_default_dtype())
     nsteps = int(nsteps)
     dt_val = float(dt) if isinstance(dt, torch.Tensor) else float(dt)
     trajectory = [x.detach().clone()]
@@ -432,7 +450,7 @@ def simulate(
             x = model(x)
             trajectory.append(x.detach().clone())
     states = torch.stack(trajectory)
-    t = torch.arange(states.shape[0]).float() * dt_val
+    t = torch.arange(states.shape[0]).to(torch.get_default_dtype()) * dt_val
     if states.dim() == 1 or states.shape[-1] == 1:
         plt.figure(figsize=(10, 6))
         plt.plot(t.numpy(), states.squeeze().numpy())

@@ -19,7 +19,7 @@ class RK4(nn.Module):
 
     def forward(self, x):
         this = self
-        x = torch.as_tensor(x, device=DEVICE).float()
+        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
         k1 = pendulum(x)
         k2 = pendulum((x + ((0.5 * self.dt) * k1)))
         k3 = pendulum((x + ((0.5 * self.dt) * k2)))

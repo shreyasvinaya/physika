@@ -15,13 +15,13 @@ class Conv1d(nn.Module):
 
     def forward(self, x):
         this = self
-        x = torch.as_tensor(x, device=DEVICE).float()
+        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
         z = ((self.W @ x) + self.b)
         return z
 
     def update_params(self, lr, learnable_grads):
         this = self
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         with torch.no_grad():
             self.W.copy_((self.W - (lr * learnable_grads[int(0)])))
         with torch.no_grad():
@@ -38,7 +38,7 @@ class MLP(nn.Module):
 
     def forward(self, x):
         this = self
-        x = torch.as_tensor(x, device=DEVICE).float()
+        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
         z1 = ((self.W1 @ x) + self.b1)
         a1 = torch.nn.functional.gelu(z1)
         z2 = ((self.W2 @ a1) + self.b2)
@@ -46,7 +46,7 @@ class MLP(nn.Module):
 
     def update_params(self, lr, learnable_grads):
         this = self
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         with torch.no_grad():
             self.W1.copy_((self.W1 - (lr * learnable_grads[int(0)])))
         with torch.no_grad():
@@ -67,7 +67,7 @@ class SpectralConv(nn.Module):
 
     def forward(self, x):
         this = self
-        x = torch.as_tensor(x, device=DEVICE).float()
+        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
         x_ft = torch.fft.rfft(x)
         x_ft = x_ft[:, :int(self.modes)]
         out_ft = compl_mul1d(x_ft, self.weights1)
@@ -76,7 +76,7 @@ class SpectralConv(nn.Module):
 
     def update_params(self, lr, learnable_grads):
         this = self
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         with torch.no_grad():
             self.weights1.copy_((self.weights1 - (lr * learnable_grads[int(0)])))
 
@@ -101,7 +101,7 @@ class FNO1d(nn.Module):
 
     def forward(self, x):
         this = self
-        x = torch.as_tensor(x, device=DEVICE).float()
+        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
         x = self.p(x)
         x1 = self.conv0(x)
         x1 = self.mlp0(x1)
@@ -124,16 +124,16 @@ class FNO1d(nn.Module):
 
     def loss(self, pred, label):
         this = self
-        pred = torch.as_tensor(pred, device=DEVICE).float()
-        label = torch.as_tensor(label, device=DEVICE).float()
+        pred = torch.as_tensor(pred, device=DEVICE).to(torch.get_default_dtype())
+        label = torch.as_tensor(label, device=DEVICE).to(torch.get_default_dtype())
         diff = (pred - label)
         return torch.mean((diff ** 2) if isinstance((diff ** 2), torch.Tensor) else torch.tensor(float((diff ** 2))))
 
     def train(self, X, y, epochs, lr):
         this = self
-        X = torch.as_tensor(X, device=DEVICE).float()
-        y = torch.as_tensor(y, device=DEVICE).float()
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
+        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         len_dataset = len(X)
         for i in range(int(0), int(epochs)):
             epoch_loss = 0

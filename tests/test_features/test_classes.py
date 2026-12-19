@@ -284,8 +284,9 @@ class TestEmitMethod:
                              body=("var", "s"))
         lines = emit_method(method, [], [], lambda node: node[1], True)
         # conversion line must appear before the return
-        assert any("torch.as_tensor(s, device=DEVICE).float()" in ln
-                   for ln in lines)
+        assert any(
+            "torch.as_tensor(s, device=DEVICE).to(torch.get_default_dtype())"
+            in ln for ln in lines)
 
     def test_tuple_return(self):
         """tuple_return body emits two value return statement."""
@@ -320,7 +321,7 @@ class TestGenerateClass:
         assert "class Particle(nn.Module):" in code
 
         # mass field should be learnable
-        assert "torch.as_tensor(mass).float()" in code
+        assert "torch.as_tensor(mass).to(torch.get_default_dtype())" in code
         assert "nn.Parameter" not in code
 
         # check method
@@ -691,7 +692,7 @@ class TestClassForwardRules:
         code = emit(("class_def", "Particle", class_def))
         assert "class Particle(nn.Module):" in code
         assert "def __init__(self, mass):" in code
-        assert "torch.as_tensor(mass).float()" in code
+        assert "torch.as_tensor(mass).to(torch.get_default_dtype())" in code
 
 
 class TestPhysikaClass:
@@ -846,7 +847,7 @@ class TestnnModuleList:
         expected = (
             "self.layers = nn.ModuleList(layers) "
             "if any(isinstance(i, nn.Module) for i in layers) "
-            "else torch.as_tensor(layers).float() "
+            "else torch.as_tensor(layers).to(torch.get_default_dtype()) "
             "if all(isinstance(i, (int, float, torch.Tensor)) for i in layers) "  # noqa
             "else list(layers)")
         assert expected in pytorch_code

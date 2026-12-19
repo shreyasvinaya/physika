@@ -1512,3 +1512,21 @@ It is primarily useful for inspecting results, debugging programs etc..
    arr: ℝ[2] = [1, 2]
    for i:ℕ(2):
       print(arr[i])
+
+Expression and precision rules
+------------------------------
+
+At the top level, powers associate to the right and bind more tightly than
+multiplication and unary minus. For example, ``2*3**2`` gives 18, ``-2**2``
+gives -4 and ``2**3**2`` gives 512. Attribute access precedes negation,
+so ``-sp.oo`` denotes negative infinity. A named call such as ``f()[0]``
+selects the first element of its result.
+
+The runtime accepts scalars and tensors for ``tanh``, ``imag`` and
+``atan2(y, x)``. User-defined functions take precedence. Type keywords
+match whole identifiers, so ``listing`` and ``stringify`` are ordinary
+names. Qualified names such as ``sp.N`` retain their spelling.
+
+Generated real and complex casts follow PyTorch's default precision.
+Set ``torch.set_default_dtype(torch.float64)`` before executing generated
+Python for double precision and the corresponding complex128 casts.

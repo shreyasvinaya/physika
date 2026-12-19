@@ -253,10 +253,10 @@ class MOIModel(nn.Module):
 
     def forward(self, points, masses, centers, gamma):
         this = self
-        points = torch.as_tensor(points, device=DEVICE).float()
-        masses = torch.as_tensor(masses, device=DEVICE).float()
-        centers = torch.as_tensor(centers, device=DEVICE).float()
-        gamma = torch.as_tensor(gamma, device=DEVICE).float()
+        points = torch.as_tensor(points, device=DEVICE).to(torch.get_default_dtype())
+        masses = torch.as_tensor(masses, device=DEVICE).to(torch.get_default_dtype())
+        centers = torch.as_tensor(centers, device=DEVICE).to(torch.get_default_dtype())
+        gamma = torch.as_tensor(gamma, device=DEVICE).to(torch.get_default_dtype())
         rij = difference_matrix(points)
         dij = distance_matrix(rij)
         y2 = Y2(rij)
@@ -281,7 +281,7 @@ class MOIModel(nn.Module):
 
     def train(self, steps, lr):
         this = self
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         last_loss = 0
         current_loss = 0
         for step in range(int(0), int(steps)):
@@ -305,7 +305,7 @@ class MOIModel(nn.Module):
 
     def update_params(self, lr, learnable_grads):
         this = self
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         with torch.no_grad():
             self.w1_0.copy_((self.w1_0 - (lr * learnable_grads[int(0)])))
         with torch.no_grad():

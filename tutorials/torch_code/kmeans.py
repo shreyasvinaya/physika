@@ -38,7 +38,7 @@ def assign_one(point, C, DIM=None, K=None):
         DIM = int(point.shape[0])
     if K is None:
         K = int(C.shape[0])
-    dists = torch.stack([torch.as_tensor(sq_dist(point, C[int(j)])) for j in range(int(K))]).float()
+    dists = torch.stack([torch.as_tensor(sq_dist(point, C[int(j)])) for j in range(int(K))]).to(torch.get_default_dtype())
     return argmin_vec(dists)
 
 def assign_labels(X, C, NPTS=None, DIM=None, K=None):
@@ -48,7 +48,7 @@ def assign_labels(X, C, NPTS=None, DIM=None, K=None):
         DIM = int(X.shape[1])
     if K is None:
         K = int(C.shape[0])
-    return torch.stack([torch.as_tensor(assign_one(X[int(i)], C, DIM, K)) for i in range(int(NPTS))]).float()
+    return torch.stack([torch.as_tensor(assign_one(X[int(i)], C, DIM, K)) for i in range(int(NPTS))]).to(torch.get_default_dtype())
 
 def new_centroid(X, labels, target, fallback):
     NPTS = int(X.shape[0])

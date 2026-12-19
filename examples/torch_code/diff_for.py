@@ -42,7 +42,7 @@ def cos_freqs(x):
 def elementwise_sq(x, n=None):
     if n is None:
         n = int(x.shape[0])
-    return torch.stack([torch.as_tensor((x[int(i)] ** 2)) for i in range(int(n))]).float()
+    return torch.stack([torch.as_tensor((x[int(i)] ** 2)) for i in range(int(n))]).to(torch.get_default_dtype())
 
 # === Program ===
 s0 = torch.tensor(2.0, requires_grad=True)

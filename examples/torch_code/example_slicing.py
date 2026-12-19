@@ -22,17 +22,17 @@ class SliceDemo(nn.Module):
 
     def return_x(self, x):
         this = self
-        x = torch.as_tensor(x, device=DEVICE).float()
+        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
         return x[:int(4)]
 
     def return_y(self, y):
         this = self
-        y = torch.as_tensor(y, device=DEVICE).float()
+        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
         return y[:, int(1)]
 
     def return_z(self, z):
         this = self
-        z = torch.as_tensor(z, device=DEVICE).float()
+        z = torch.as_tensor(z, device=DEVICE).to(torch.get_default_dtype())
         return z[:, int(1), int(0)]
 
 # === Program ===

@@ -4,6 +4,7 @@ import torch.optim as optim
 from physika.runtime import DEVICE
 
 from physika.runtime import print
+from physika.runtime import atan2
 from physika.runtime import compute_grad
 
 # === Functions ===
@@ -27,9 +28,9 @@ def closed_form(t, l1, l2):
     r2 = ((t[int(0)] * t[int(0)]) + (t[int(1)] * t[int(1)]))
     ca = ((((l1 * l1) + r2) - (l2 * l2)) / ((2.0 * l1) * torch.sqrt(r2 if isinstance(r2, torch.Tensor) else torch.tensor(float(r2)))))
     cb = ((((l1 * l1) + (l2 * l2)) - r2) / ((2.0 * l1) * l2))
-    a = torch.atan2(torch.sqrt(torch.abs((1.0 - (ca * ca)) if isinstance((1.0 - (ca * ca)), torch.Tensor) else torch.tensor(float((1.0 - (ca * ca))))) if isinstance(torch.abs((1.0 - (ca * ca)) if isinstance((1.0 - (ca * ca)), torch.Tensor) else torch.tensor(float((1.0 - (ca * ca))))), torch.Tensor) else torch.tensor(float(torch.abs((1.0 - (ca * ca)) if isinstance((1.0 - (ca * ca)), torch.Tensor) else torch.tensor(float((1.0 - (ca * ca)))))))), ca)
-    b = torch.atan2(torch.sqrt(torch.abs((1.0 - (cb * cb)) if isinstance((1.0 - (cb * cb)), torch.Tensor) else torch.tensor(float((1.0 - (cb * cb))))) if isinstance(torch.abs((1.0 - (cb * cb)) if isinstance((1.0 - (cb * cb)), torch.Tensor) else torch.tensor(float((1.0 - (cb * cb))))), torch.Tensor) else torch.tensor(float(torch.abs((1.0 - (cb * cb)) if isinstance((1.0 - (cb * cb)), torch.Tensor) else torch.tensor(float((1.0 - (cb * cb)))))))), cb)
-    ψ = torch.atan2(t[int(1)], t[int(0)])
+    a = atan2(torch.sqrt(torch.abs((1.0 - (ca * ca)) if isinstance((1.0 - (ca * ca)), torch.Tensor) else torch.tensor(float((1.0 - (ca * ca))))) if isinstance(torch.abs((1.0 - (ca * ca)) if isinstance((1.0 - (ca * ca)), torch.Tensor) else torch.tensor(float((1.0 - (ca * ca))))), torch.Tensor) else torch.tensor(float(torch.abs((1.0 - (ca * ca)) if isinstance((1.0 - (ca * ca)), torch.Tensor) else torch.tensor(float((1.0 - (ca * ca)))))))), ca)
+    b = atan2(torch.sqrt(torch.abs((1.0 - (cb * cb)) if isinstance((1.0 - (cb * cb)), torch.Tensor) else torch.tensor(float((1.0 - (cb * cb))))) if isinstance(torch.abs((1.0 - (cb * cb)) if isinstance((1.0 - (cb * cb)), torch.Tensor) else torch.tensor(float((1.0 - (cb * cb))))), torch.Tensor) else torch.tensor(float(torch.abs((1.0 - (cb * cb)) if isinstance((1.0 - (cb * cb)), torch.Tensor) else torch.tensor(float((1.0 - (cb * cb)))))))), cb)
+    ψ = atan2(t[int(1)], t[int(0)])
     return torch.stack([torch.as_tensor((ψ - a)), torch.as_tensor((π - b))])
 
 def make_obs(angs, l_true):

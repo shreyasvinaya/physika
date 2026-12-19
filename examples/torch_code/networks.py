@@ -47,13 +47,13 @@ class OneLayerNet(nn.Module):
 
     def forward(self, x):
         this = self
-        x = torch.as_tensor(x, device=DEVICE).float()
+        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
         return ((self.W1 @ σ(((self.W0 @ x) + self.b0))) + self.b1)
 
     def loss(self, y, target):
         this = self
-        y = torch.as_tensor(y, device=DEVICE).float()
-        target = torch.as_tensor(target, device=DEVICE).float()
+        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
+        target = torch.as_tensor(target, device=DEVICE).to(torch.get_default_dtype())
         return ((y - target) ** 2.0)
 
 class FullyConnectedNetwork(nn.Module):
@@ -68,15 +68,15 @@ class FullyConnectedNetwork(nn.Module):
 
     def forward(self, x):
         this = self
-        x = torch.as_tensor(x, device=DEVICE).float()
+        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
         for k in range(len(self.W)):
             x = σ(((self.W[int(k)] @ x) + self.B[int(k)]))
         return ((self.w @ x) + self.b)
 
     def loss(self, y, target):
         this = self
-        y = torch.as_tensor(y, device=DEVICE).float()
-        target = torch.as_tensor(target, device=DEVICE).float()
+        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
+        target = torch.as_tensor(target, device=DEVICE).to(torch.get_default_dtype())
         return ((y - target) ** 2.0)
 
 # === Program ===

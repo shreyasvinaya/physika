@@ -368,9 +368,10 @@ class TestLower:
         """
         body = app(c("Real.mul"), Lit(2.0), Lit(1.0))
         expr = app(c("Vec.tabulate"), REAL, Lit(3), Lam("i", NAT, body))
-        assert lower(expr, {}, Environment(),
-                     ()) == ("torch.stack([torch.as_tensor((2.0 * 1.0)) "
-                             "for i in range(int(3))]).float()")
+        assert lower(
+            expr, {}, Environment(),
+            ()) == ("torch.stack([torch.as_tensor((2.0 * 1.0)) "
+                    "for i in range(int(3))]).to(torch.get_default_dtype())")
 
     def test_foldl_emits_a_fold(self):
         """
@@ -388,8 +389,8 @@ class TestLower:
         ``sin`` lowers to ``torch.sin`` with the operand coerced to a tensor
         """
         x = fv("x0")
-        assert lower(app(c("sin"), x), {x.id: "x"}, Environment(),
-                     ()) == ("torch.sin(torch.as_tensor(x).float())")
+        assert lower(app(c("sin"), x), {x.id: "x"}, Environment(), ()) == (
+            "torch.sin(torch.as_tensor(x).to(torch.get_default_dtype()))")
 
     def test_abs_does_not_float(self):
         """``abs`` keeps its dtype so a complex tensor is not truncated."""

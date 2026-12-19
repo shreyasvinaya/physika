@@ -153,6 +153,8 @@ def ast_uses_func(node: ASTNode, func_name: str) -> bool:
     >>> ast_uses_func(("add", ("num", 1.0), ("num", 2.0)), "train")
     False
     """
+    if isinstance(node, dict):
+        return any(ast_uses_func(v, func_name) for v in node.values())
     if not isinstance(node, (tuple, list)):
         return False
     if isinstance(node, tuple) and len(node) >= 2:
@@ -652,7 +654,7 @@ def ast_to_torch_expr(node: ASTNode,
         if all_numeric:
             if contains_complex:
                 return (f"torch.tensor([{', '.join(elem_strs)}], "
-                        f"dtype=torch.complex64)")
+                        f"dtype=torch.tensor(1j).dtype)")
             return (f"torch.tensor([{', '.join(elem_strs)}], "
                     f"device=DEVICE)")
 
@@ -678,7 +680,7 @@ def ast_to_torch_expr(node: ASTNode,
 
             inner_lists = [array_to_list(e) for e in elements]
             if contains_complex:
-                return f"torch.tensor([{', '.join(inner_lists)}], dtype=torch.complex64)"  # noqa
+                return f"torch.tensor([{', '.join(inner_lists)}], dtype=torch.tensor(1j).dtype)"  # noqa
             return f"torch.tensor([{', '.join(inner_lists)}], device=DEVICE)"  # noqa
         else:
             all_numeric = all(
@@ -692,12 +694,12 @@ def ast_to_torch_expr(node: ASTNode,
             ]
             if all_numeric:
                 if contains_complex:
-                    return f"torch.tensor([{', '.join(elem_strs)}], dtype=torch.complex64)"  # noqa
+                    return f"torch.tensor([{', '.join(elem_strs)}], dtype=torch.tensor(1j).dtype)"  # noqa
                 return f"torch.tensor([{', '.join(elem_strs)}], device=DEVICE)"  # noqa
             else:
                 if contains_complex:
                     wrapped = [
-                        f"torch.as_tensor({s}, dtype=torch.complex64)"
+                        f"torch.as_tensor({s}, dtype=torch.tensor(1j).dtype)"
                         for s in elem_strs
                     ]
                     return f"torch.stack([{', '.join(wrapped)}])"
@@ -743,7 +745,6 @@ def ast_to_torch_expr(node: ASTNode,
             "real": "torch.real",
         }
         multi_arg_funcs = {
-            "atan2": "torch.atan2",
             "roll": "torch.roll",
             "fft": "torch.fft.fft",
             "ifft": "torch.fft.ifft",
@@ -842,7 +843,7 @@ def ast_to_torch_expr(node: ASTNode,
             return ("(lambda *args: "
                     f"sp.lambdify({vars_code}, {expr_code}, modules='torch')"
                     "("
-                    "*[torch.as_tensor(a).float() "
+                    "*[torch.as_tensor(a).to(torch.get_default_dtype()) "
                     "if not isinstance(a, torch.Tensor) "
                     "else a "
                     "for a in args]"
@@ -1919,16 +1920,19 @@ def generate_statement(stmt: ASTNode,
             dtype = type_spec[1]
             if dtype == "ℂ":
                 return (f"{name} = "
-                        f"torch.as_tensor({expr_code}, dtype=torch.complex64)")
+                        f"torch.as_tensor({expr_code}, "
+                        "dtype=torch.tensor(1j).dtype)")
             if dtype == "ℝ":
                 return (f"{name} = "
-                        f"torch.as_tensor({expr_code}, dtype=torch.float32)")
+                        f"torch.as_tensor({expr_code}, "
+                        "dtype=torch.get_default_dtype())")
 
         # Scalar value
         if type_spec == "\u2124":
             return f"{name} = int({expr_code})"
         if type_spec == "\u2102":
-            return f"{name} = torch.tensor({expr_code}, dtype=torch.complex64)"
+            return (f"{name} = torch.tensor({expr_code}, "
+                    "dtype=torch.tensor(1j).dtype)")
 
         return f"{name} = {expr_code}"
 

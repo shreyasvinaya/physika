@@ -33,16 +33,16 @@ def mod_wrt_dividend(x):
 class Clock(nn.Module):
     def __init__(self, period):
         super().__init__()
-        self.period = torch.as_tensor(period).float()
+        self.period = torch.as_tensor(period).to(torch.get_default_dtype())
 
     def wrap(self, t):
         this = self
-        t = torch.as_tensor(t, device=DEVICE).float()
+        t = torch.as_tensor(t, device=DEVICE).to(torch.get_default_dtype())
         return (t % self.period)
 
     def wrap_all(self, ts):
         this = self
-        ts = torch.as_tensor(ts, device=DEVICE).float()
+        ts = torch.as_tensor(ts, device=DEVICE).to(torch.get_default_dtype())
         return (ts % self.period)
 
 # === Program ===

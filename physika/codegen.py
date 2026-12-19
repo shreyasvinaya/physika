@@ -298,6 +298,10 @@ def from_ast_to_torch(unified_ast: Dict[str, Any],
 
     # Import helpers from runtime.py
     imports = ["from physika.runtime import print"]
+    for name in ("tanh", "imag", "atan2"):
+        if name not in unified_ast["functions"] and ast_uses_func(
+                unified_ast, name):
+            imports.append(f"from physika.runtime import {name}")
     if needs_solve:
         imports.append("from physika.runtime import solve")
     if needs_train:
