@@ -7,7 +7,7 @@ import physika.runtime
 from physika.lexer import lexer
 from physika.parser import parser, symbol_table
 from physika.utils.ast_utils import ASTNode
-from physika.utils.lexer_utils import resolve_superscript_names
+from physika.utils.lexer_utils import NameTable, resolve_superscript_names
 from physika.utils.name_utils import (DECLARATIONS, Resolver, bound_names,
                                       changed_names, declared_names,
                                       names_used_by_definition,
@@ -180,6 +180,7 @@ class _Module:
         # name -> positions of the statements, not declarations, changing it
         self.changes: dict[str, list[int]] = {}
         self.order = 0  # modules are loaded after the ones that need them
+        self.name_table: Optional[NameTable] = None  # spellings of the file
 
         for pos, node in enumerate(nodes):
             if not isinstance(node, tuple):
@@ -231,9 +232,13 @@ class _Importer:
     would clash in it are renamed to ``<module>__<name>``.
     """
 
-    def __init__(self, nodes: list, path: Path) -> None:
+    def __init__(self,
+                 nodes: list,
+                 path: Path,
+                 names: Optional[NameTable] = None) -> None:
         self.modules: dict[Path, _Module] = {}
         self.main = _Module(path, nodes, symbol_table)
+        self._given_names = names
         # what each name imported by a module refers to, once needed
         self._imported: dict[tuple[_Module, str], _Definition] = {}
         self._used: dict[int, set[str]] = {}
@@ -251,15 +256,19 @@ class _Importer:
         source = path.read_text(encoding="utf-8")
         saved_symbols = symbol_table.copy()
         saved_lineno = lexer.lexer.lineno
+        saved_names = lexer.names
         symbol_table.clear()
         lexer.lexer.lineno = 1
         try:
-            return _Module(path, parser.parse(source, lexer=lexer),
-                           symbol_table)
+            module = _Module(path, parser.parse(source, lexer=lexer),
+                             symbol_table)
+            module.name_table = lexer.names
+            return module
         finally:
             symbol_table.clear()
             symbol_table.update(saved_symbols)
             lexer.lexer.lineno = saved_lineno
+            lexer.names = saved_names
 
     def _load(self, path: Path) -> _Module:
         if path in self.modules:
@@ -487,6 +496,7 @@ class _Importer:
             elif id(item.node) not in self._emitted:
                 self._emitted.add(id(item.node))
                 definition = _Definition(module, item.names[0])
+                self._check_given_names(module, definition.name)
                 names = [self.names[definition]]
                 if definition in self._copied:
                     names.append(definition.name)
@@ -514,7 +524,16 @@ class _Importer:
                 self._emit_declaration(source, needed, import_pos, program)
         self._pending.pop()
         self._emitted.add(id(item.node))
+        for name in item.names:
+            self._check_given_names(module, name)
         program.append(self._rename(module, item))
+
+    def _check_given_names(self, module: _Module, name: str) -> None:
+        """Reject an imported spelling that clashes with a local name."""
+        if self._given_names is None or module.name_table is None:
+            return
+        self._given_names.add_imported(name, module.path.stem,
+                                       module.name_table)
 
     def _last_items(self,
                     module: _Module,
@@ -587,7 +606,9 @@ class _Importer:
                      for i, child in enumerate(node))
 
 
-def resolve_imports(local_program_ast: list, source_file_path: Path) -> list:
+def resolve_imports(local_program_ast: list,
+                    source_file_path: Path,
+                    names: Optional[NameTable] = None) -> list:
     """
     Resolve imported Physika symbols from external ``.phyk`` modules.
 
@@ -602,6 +623,10 @@ def resolve_imports(local_program_ast: list, source_file_path: Path) -> list:
         Parsed AST nodes of the current Physika source file.
     source_file_path: Path
         current file path
+    names: NameTable, optional
+        Names written in the current file (``lexer.names`` after parsing
+        it). When given, an imported definition whose spelling differs from
+        that of a local name with the same generated name is rejected.
 
     Returns
     -------
@@ -639,5 +664,5 @@ def resolve_imports(local_program_ast: list, source_file_path: Path) -> list:
             isinstance(node, tuple) and node[0] == "import"
             for node in local_program_ast):
         return list(local_program_ast)
-    return _Importer(local_program_ast,
-                     Path(source_file_path).resolve()).nodes()
+    return _Importer(local_program_ast, Path(source_file_path).resolve(),
+                     names).nodes()
