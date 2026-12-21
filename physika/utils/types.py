@@ -233,10 +233,12 @@ class TList:
 
     Parameters
     ----------
-    elements : tuple
+    elements : tuple, optional
         Tuple containing the inferred type of each list element. The tuple may
         contain scalar types, tensor types, function or instance types, and
-        nested ``TList`` values.
+        nested ``TList`` values. ``None`` means the length and element types
+        are unknown, as for a parameter declared ``list``. ``()`` is the empty
+        list.
 
     Examples
     --------
@@ -266,7 +268,7 @@ class TList:
     >>> t.elements
     (ℝ, list)
     """
-    elements: tuple
+    elements: Optional[tuple]
 
     def __repr__(self) -> str:
         return "list"
@@ -526,6 +528,8 @@ class Substitution(dict):
         if isinstance(t, TInstance):
             return t
         if isinstance(t, TList):
+            if t.elements is None:
+                return t
             return TList(
                 tuple(
                     self.apply(element) if element is not None else None
@@ -679,7 +683,7 @@ def check_function(
     >>> errors
     []
     """
-    from physika.utils.type_checker_utils import from_typespec, unify, type_to_str  # noqa: E501
+    from physika.utils.type_checker_utils import fixed_sizes, from_typespec, returned_type, unify, type_to_str  # noqa: E501
     from physika.utils.infer_expr import infer_expr
     from physika.utils.infer_stmts import (StmtContext, check_tuple_return,
                                            infer_stmts)
@@ -691,6 +695,7 @@ def check_function(
 
     local_env = dict(global_types or {})
     local_env.update({pn: from_typespec(pt) or new_var() for pn, pt in params})
+    local_env.update(fixed_sizes(params, stmts))
 
     s = Substitution()
 
@@ -717,11 +722,12 @@ def check_function(
             body_t = s.apply(body_t) if body_t is not None else None
             if return_type is not None and body_t is not None:
                 try:
-                    s = unify(return_type, body_t, s)
+                    s = unify(return_type, returned_type(return_type, body_t),
+                              s)
                     # if its a list, add actual contents from body types into
                     #  return type.
                     if (isinstance(return_type, TList)
-                            and not return_type.elements
+                            and return_type.elements is None
                             and isinstance(body_t, TList)):
                         return_type = body_t
                 except TypeError as e:
@@ -780,7 +786,7 @@ def check_class(
     >>> errors
     []
     """
-    from physika.utils.type_checker_utils import from_typespec, unify, type_to_str  # noqa: E501
+    from physika.utils.type_checker_utils import fixed_sizes, from_typespec, returned_type, unify, type_to_str  # noqa: E501
     from physika.utils.infer_expr import infer_expr
     from physika.utils.infer_stmts import (StmtContext, check_tuple_return,
                                            infer_stmts)
@@ -808,8 +814,8 @@ def check_class(
         },
     }
 
-    local_env = {pn: (from_typespec(pt) or new_var()) for pn, pt in fields}
-    local_env["this"] = TInstance(name)
+    field_env = {pn: (from_typespec(pt) or new_var()) for pn, pt in fields}
+    field_env["this"] = TInstance(name)
 
     skip_methods = skip_methods or set()
 
@@ -825,6 +831,8 @@ def check_class(
         return_type = from_typespec(method.get("return_type"))
 
         # register method params in local_env
+        local_env = dict(field_env)
+        local_env.update(fixed_sizes(method_params, method_stmts))
         for pn, pt in method_params:
             local_env[pn] = from_typespec(pt) or new_var()
 
@@ -861,7 +869,9 @@ def check_class(
                                        _add)
                 if return_type is not None and body_t is not None:
                     try:
-                        s = unify(return_type, s.apply(body_t), s)
+                        s = unify(return_type,
+                                  returned_type(return_type, s.apply(body_t)),
+                                  s)
                     except TypeError as e:
                         _add(f"return type mismatch: "
                              f"declared {type_to_str(return_type)}, "
