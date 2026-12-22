@@ -411,13 +411,13 @@ def stmt_body_if_return(stmt: Any, ctx: StmtContext) -> None:
     >>> errors
     []
     """
-    from physika.utils.type_checker_utils import returned_type, unify, type_to_str  # noqa: E501
+    from physika.utils.type_checker_utils import unify, type_to_str
 
     _, cond, ret_expr = stmt
     ctx.infer_type(cond)
     if check_tuple_return(ret_expr, ctx, "if-return"):
         return
-    ret_t = returned_type(ctx.return_type, ctx.infer_type(ret_expr))
+    ret_t = ctx.infer_type(ret_expr)
     if ctx.return_type is not None and ret_t is not None:
         try:
             ctx.s = unify(ctx.return_type, ctx.s.apply(ret_t), ctx.s)
@@ -483,15 +483,15 @@ def stmt_body_if_else_return(stmt: Any, ctx: StmtContext) -> None:
     >>> errors
     []
     """
-    from physika.utils.type_checker_utils import returned_type, unify, type_to_str  # noqa: E501
+    from physika.utils.type_checker_utils import unify, type_to_str
 
     _, cond, then_expr, else_expr = stmt
     ctx.infer_type(cond)
     if check_tuple_return(then_expr, ctx, "if/else return"):
         check_tuple_return(else_expr, ctx, "if/else return")
         return
-    then_t = returned_type(ctx.return_type, ctx.infer_type(then_expr))
-    else_t = returned_type(ctx.return_type, ctx.infer_type(else_expr))
+    then_t = ctx.infer_type(then_expr)
+    else_t = ctx.infer_type(else_expr)
 
     # Phase 1: branch consistency — then and else must agree
     if then_t is not None and else_t is not None:
