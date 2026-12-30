@@ -919,13 +919,14 @@ class TestAstToTorch:
     def test_torch_functions(self):
         """Verify torch function calls are converted into valid torch code."""
         scalar_stmt = ("call", "sin", [("num", "1.0")])
-        scalar_expected = "torch.sin('1.0' if isinstance('1.0', torch.Tensor) else torch.tensor(float('1.0')))"  # noqa
+        scalar_expected = "torch.sin(_math_tensor('1.0'))"
         scalar_output = ast_to_torch_expr(scalar_stmt)
         assert scalar_output == scalar_expected
 
         tensor_stmt = ("call", "cos", [("array", [("num", 1.0),
                                                   ("num", 2.0)])])
-        tensor_expected = "torch.cos(torch.tensor([1.0, 2.0], device=DEVICE) if isinstance(torch.tensor([1.0, 2.0], device=DEVICE), torch.Tensor) else torch.tensor(float(torch.tensor([1.0, 2.0], device=DEVICE))))"  # noqa
+        tensor_expected = ("torch.cos(_math_tensor(torch.tensor("
+                           "[1.0, 2.0], device=DEVICE)))")
         tensor_output = ast_to_torch_expr(tensor_stmt)
         assert tensor_output == tensor_expected
 

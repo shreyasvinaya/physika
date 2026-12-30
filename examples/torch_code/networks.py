@@ -4,6 +4,7 @@ import torch.optim as optim
 from physika.runtime import DEVICE
 
 from physika.runtime import print
+from physika.runtime import _math_tensor
 
 # === Functions ===
 def get_1d_array_length(x):
@@ -27,13 +28,13 @@ def zero_2d_array(rows, cols):
     return results
 
 def σ(x):
-    return (1.0 / (1.0 + torch.exp(x if isinstance(x, torch.Tensor) else torch.tensor(float(x)))))
+    return (1.0 / (1.0 + torch.exp(_math_tensor(x))))
 
 def σ1d(x):
     len_x = get_1d_array_length(x)
     results = torch.zeros(int(len_x), device=DEVICE)
     for i in range(int(0), int(len_x)):
-        results[int(i)] = (1.0 / (1.0 + torch.exp(x[int(i)] if isinstance(x[int(i)], torch.Tensor) else torch.tensor(float(x[int(i)])))))
+        results[int(i)] = (1.0 / (1.0 + torch.exp(_math_tensor(x[int(i)]))))
     return results
 
 # === Classes ===

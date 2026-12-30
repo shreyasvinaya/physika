@@ -4,6 +4,7 @@ import torch.optim as optim
 from physika.runtime import DEVICE
 
 from physika.runtime import print
+from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
 
 # === Functions ===
@@ -36,11 +37,11 @@ def clip_concentration(c_s, c_s_max):
     return c
 
 def tanh_scalar(z):
-    return ((torch.exp(z if isinstance(z, torch.Tensor) else torch.tensor(float(z))) - torch.exp((-z) if isinstance((-z), torch.Tensor) else torch.tensor(float((-z))))) / (torch.exp(z if isinstance(z, torch.Tensor) else torch.tensor(float(z))) + torch.exp((-z) if isinstance((-z), torch.Tensor) else torch.tensor(float((-z))))))
+    return ((torch.exp(_math_tensor(z)) - torch.exp(_math_tensor((-z)))) / (torch.exp(_math_tensor(z)) + torch.exp(_math_tensor((-z)))))
 
 def ocp_negative(θ):
     x = clip_stoichiometry(θ)
-    return (((((1.9793 * torch.exp(((-39.3631) * x) if isinstance(((-39.3631) * x), torch.Tensor) else torch.tensor(float(((-39.3631) * x))))) + 0.2482) - (0.0909 * tanh_scalar((29.8538 * (x - 0.1234))))) - (0.04478 * tanh_scalar((14.9159 * (x - 0.2769))))) - (0.0205 * tanh_scalar((30.4444 * (x - 0.6103)))))
+    return (((((1.9793 * torch.exp(_math_tensor(((-39.3631) * x)))) + 0.2482) - (0.0909 * tanh_scalar((29.8538 * (x - 0.1234))))) - (0.04478 * tanh_scalar((14.9159 * (x - 0.2769))))) - (0.0205 * tanh_scalar((30.4444 * (x - 0.6103)))))
 
 def ocp_positive(θ):
     x = clip_stoichiometry(θ)
@@ -48,10 +49,10 @@ def ocp_positive(θ):
 
 def exchange_current(c_s_surface, c_s_max, k0):
     c_s = clip_concentration(c_s_surface, c_s_max)
-    return (k0 * torch.sqrt(((c_e * c_s) * (c_s_max - c_s)) if isinstance(((c_e * c_s) * (c_s_max - c_s)), torch.Tensor) else torch.tensor(float(((c_e * c_s) * (c_s_max - c_s))))))
+    return (k0 * torch.sqrt(_math_tensor(((c_e * c_s) * (c_s_max - c_s)))))
 
 def asinh_scalar(z):
-    return torch.log((z + torch.sqrt(((z ** 2) + 1.0) if isinstance(((z ** 2) + 1.0), torch.Tensor) else torch.tensor(float(((z ** 2) + 1.0))))) if isinstance((z + torch.sqrt(((z ** 2) + 1.0) if isinstance(((z ** 2) + 1.0), torch.Tensor) else torch.tensor(float(((z ** 2) + 1.0))))), torch.Tensor) else torch.tensor(float((z + torch.sqrt(((z ** 2) + 1.0) if isinstance(((z ** 2) + 1.0), torch.Tensor) else torch.tensor(float(((z ** 2) + 1.0))))))))
+    return torch.log(_math_tensor((z + torch.sqrt(_math_tensor(((z ** 2) + 1.0))))))
 
 def bv_overpotential(reaction_current, i0):
     z = (reaction_current / (2.0 * i0))
@@ -152,11 +153,11 @@ def rmse(a, b):
     n = get_1d_array_length(a)
     for i in range(int(0), int(n)):
         loss = loss + ((a[int(i)] - b[int(i)]) ** 2)
-    return torch.sqrt((loss / n) if isinstance((loss / n), torch.Tensor) else torch.tensor(float((loss / n))))
+    return torch.sqrt(_math_tensor((loss / n)))
 
 def calculate_loss(ε_fit):
     predicted = spm_solver(ε_fit, train_c_rate, train_substeps_per_sample, Δt)
-    return torch.mean(((predicted - dfn_train_voltage) ** 2) if isinstance(((predicted - dfn_train_voltage) ** 2), torch.Tensor) else torch.tensor(float(((predicted - dfn_train_voltage) ** 2))))
+    return torch.mean(_math_tensor(((predicted - dfn_train_voltage) ** 2)))
 
 # === Program ===
 faraday = 96485.33212

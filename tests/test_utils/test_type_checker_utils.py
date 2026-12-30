@@ -514,17 +514,16 @@ class TestBroadcast:
 
     def test_none_returns(self):
         """
-        Unknown left operand should return propagate t2.
-        Unknown right operand should return t1.
-        Both unknown should return None.
+        A known tensor retains its shape. A scalar does not establish
+        the rank or dtype of an unknown operand.
         """
         t = TTensor(((5, "invariant"), ))
         assert broadcast_op(None, t) == t
-        assert broadcast_op(None, T_REAL) == T_REAL
+        assert broadcast_op(None, T_REAL) is None
 
         t = TTensor(((5, "invariant"), ))
         assert broadcast_op(t, None) == t
-        assert broadcast_op(T_REAL, None) == T_REAL
+        assert broadcast_op(T_REAL, None) is None
 
         assert broadcast_op(None, None) is None
 

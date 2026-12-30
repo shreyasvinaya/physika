@@ -1104,7 +1104,7 @@ def broadcast_op(t1: Optional[Type], t2: Optional[Type]) -> Optional[Type]:
     Returns
     -------
     Optional[Type]
-        - ``t1`` if ``t2`` is ``None`` and viceversa.
+        - ``None`` if an unknown operand is paired with a scalar.
         - ``TTensor`` operand if exactly one side is a tensor.
         - ``TScalar`` when both operands are scalars.
 
@@ -1118,7 +1118,10 @@ def broadcast_op(t1: Optional[Type], t2: Optional[Type]) -> Optional[Type]:
     ℝ[3]
     """
     if t1 is None or t2 is None:
-        return t1 or t2
+        # A foreign result may be a tensor or complex even if the
+        # other operand is a real scalar.
+        known = t1 if t1 is not None else t2
+        return None if isinstance(known, TScalar) else known
     if isinstance(t1, TTensor):
         return t1
     if isinstance(t2, TTensor):

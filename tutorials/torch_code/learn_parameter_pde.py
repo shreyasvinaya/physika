@@ -4,6 +4,7 @@ import torch.optim as optim
 from physika.runtime import DEVICE
 
 from physika.runtime import print
+from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
 
 # === Functions ===
@@ -61,7 +62,7 @@ dt = ((fourier * (dx ** 2)) / true_alpha)
 nt = 100
 T0 = zero_1d_array(nx)
 for i in range(int(0), int(nx)):
-    T0[int(i)] = torch.exp(((-50) * ((x[int(i)] - 0.5) ** 2)) if isinstance(((-50) * ((x[int(i)] - 0.5) ** 2)), torch.Tensor) else torch.tensor(float(((-50) * ((x[int(i)] - 0.5) ** 2)))))
+    T0[int(i)] = torch.exp(_math_tensor(((-50) * ((x[int(i)] - 0.5) ** 2))))
 true_values = solver(true_alpha, T0, dx, dt, nt)
 α = torch.tensor(0.1, requires_grad=True)
 learning_rate = 0.1

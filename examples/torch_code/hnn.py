@@ -4,6 +4,7 @@ import torch.optim as optim
 from physika.runtime import DEVICE
 
 from physika.runtime import print
+from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
 
 # === Functions ===
@@ -14,7 +15,7 @@ def hamiltonian(x):
     return H
 
 def tanh(x):
-    return ((torch.exp(x if isinstance(x, torch.Tensor) else torch.tensor(float(x))) - torch.exp((-x) if isinstance((-x), torch.Tensor) else torch.tensor(float((-x))))) / (torch.exp(x if isinstance(x, torch.Tensor) else torch.tensor(float(x))) + torch.exp((-x) if isinstance((-x), torch.Tensor) else torch.tensor(float((-x))))))
+    return ((torch.exp(_math_tensor(x)) - torch.exp(_math_tensor((-x)))) / (torch.exp(_math_tensor(x)) + torch.exp(_math_tensor((-x)))))
 
 def loss(pred, true, N=None):
     if N is None:

@@ -1,7 +1,8 @@
 Replaying reviewed patches
 ==========================
 
-The dev branch already includes PHY-01 through PHY-09. Use
+The current compiler includes PHY-01 through PHY-15. The historical
+``upstream+all`` profile stops at PHY-09. Use
 ``physika-patch`` to compare a trusted, self-contained program across
 historical revisions without changing your checkout. This requires Git
 and a clone containing the historical commits. Install this branch and run
@@ -57,3 +58,25 @@ Verification checklist
 Only run trusted programs. The child uses Python isolated mode with a
 60-second timeout, but this does not restrict filesystem or network access.
 Only the input file is copied, so sibling imports are unavailable.
+
+Current compiler behaviour
+--------------------------
+
+Run the following with the current ``physika`` CLI. The three outputs are
+1.5, 2.0 and 5.0.
+
+.. code-block:: text
+
+   s = [1.0, 2.0]
+   c = torch.cumsum(s, 0) / 2.0
+   c[1]
+   A = [[1.0, 2.0], [3.0, 4.0]]
+   A[0][1]
+   abs(3.0+4j)
+
+The checker keeps the rank of an unknown foreign result unresolved when
+scaling by a scalar. Real and imaginary projections preserve tensor shape
+and return real components. Nested calls respect a loop binding of ``i``.
+Chained scalar subscripts select one element, and complex scalar arguments
+keep both components in math builtins. Natural loop indices can be compared
+with real thresholds, including in the fallback type checker.

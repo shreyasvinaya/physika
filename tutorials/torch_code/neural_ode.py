@@ -4,6 +4,7 @@ import torch.optim as optim
 from physika.runtime import DEVICE
 
 from physika.runtime import print
+from physika.runtime import _math_tensor
 
 # === Functions ===
 def zero_1d_array(len):
@@ -18,7 +19,7 @@ def linspace(start, end, n):
     return x
 
 def tanh(x):
-    return ((torch.exp(x if isinstance(x, torch.Tensor) else torch.tensor(float(x))) - torch.exp((0.0 - x) if isinstance((0.0 - x), torch.Tensor) else torch.tensor(float((0.0 - x))))) / (torch.exp(x if isinstance(x, torch.Tensor) else torch.tensor(float(x))) + torch.exp((0.0 - x) if isinstance((0.0 - x), torch.Tensor) else torch.tensor(float((0.0 - x))))))
+    return ((torch.exp(_math_tensor(x)) - torch.exp(_math_tensor((0.0 - x)))) / (torch.exp(_math_tensor(x)) + torch.exp(_math_tensor((0.0 - x)))))
 
 def rk4_step(state, t, Δt, ode_func):
     k1 = ode_func(state)
@@ -63,7 +64,7 @@ def compute_vjps(z, a, model):
     z = detach_grad(z)
     a = detach(a)
     f_val = model(z)
-    scalar = torch.sum((a * f_val) if isinstance((a * f_val), torch.Tensor) else torch.tensor(float((a * f_val))))
+    scalar = torch.sum(_math_tensor((a * f_val)))
     parameter_list = [z, model.W1, model.B1, model.W2, model.B2]
     result = compute_grad(scalar, parameter_list)
     dadt = (-result[int(0)])
@@ -162,7 +163,7 @@ class AdamOptimizer(nn.Module):
             self.v.copy_(((self.beta2 * self.v) + ((1.0 - self.beta2) * (grad ** 2))))
         m_hat = (self.m / (1.0 - (self.beta1 ** self.t)))
         v_hat = (self.v / (1.0 - (self.beta2 ** self.t)))
-        param_new = (param - ((self.lr * m_hat) / (torch.sqrt(v_hat if isinstance(v_hat, torch.Tensor) else torch.tensor(float(v_hat))) + self.eps)))
+        param_new = (param - ((self.lr * m_hat) / (torch.sqrt(_math_tensor(v_hat)) + self.eps)))
         return param_new
 
 # === Program ===
@@ -188,7 +189,7 @@ for i in range(int(0), int(epochs)):
     print(i)
     pred_traj = odesolver(model, y0, Δt, timesteps)
     diff = (pred_traj - true_trajectory)
-    loss = torch.mean((diff ** 2) if isinstance((diff ** 2), torch.Tensor) else torch.tensor(float((diff ** 2))))
+    loss = torch.mean(_math_tensor((diff ** 2)))
     a_t0, dW1, dB1, dW2, dB2 = adjoint_solver(pred_traj, true_trajectory, Δt, n_steps, model)
     with torch.no_grad():
       model.W1.copy_(adam_W1.step(model.W1, dW1))
