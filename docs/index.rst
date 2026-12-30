@@ -42,6 +42,7 @@ snippets.
    :caption: Contents
 
    install
+   patches
    language
    examples
    api

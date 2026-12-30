@@ -1,0 +1,200 @@
+--- a/physika/runtime.py
++++ b/physika/runtime.py
+@@ -101,7 +101,7 @@
+     n = len(unknowns)
+     use_complex = any('i' in rhs for _, rhs in parsed)
+ 
+-    dtype = torch.complex64 if use_complex else torch.float32
++    dtype = torch.tensor(1j).dtype if use_complex else torch.get_default_dtype()
+     A = torch.zeros((n, n), dtype=dtype)
+     b = torch.zeros(n, dtype=dtype)
+ 
+@@ -343,7 +343,7 @@
+     if callable(f):
+         # Evaluate f on a fresh leaf so the tape is always clean.
+         if isinstance(x, torch.Tensor) and x.dim() > 0:
+-            x_leaf = x.detach().clone().float().requires_grad_(True)
++            x_leaf = x.detach().clone().to(torch.get_default_dtype()).requires_grad_(True)
+         else:
+             x_val = x.item() if isinstance(x, torch.Tensor) else float(x)
+             x_leaf = torch.tensor(x_val, requires_grad=True)
+@@ -357,7 +357,7 @@
+         else:
+             # Vector/tensor output (f: ℝ -> ℝ[n,...])
+             # return Jacobian df/dx
+-            x_tensor = x_leaf.detach().float()
++            x_tensor = x_leaf.detach().to(torch.get_default_dtype())
+             jac = torch.func.jacrev(f)(
+                 x_tensor
+             )  # jacrev allows one backward pass per output row, vectorised over rows (vmap)  # noqa
+@@ -423,7 +423,7 @@
+     >>> simulate(pendulum_model, [0.5, 0.0], 1000, 0.01)
+     """
+     import matplotlib.pyplot as plt
+-    x = torch.as_tensor(x0).float()
++    x = torch.as_tensor(x0).to(torch.get_default_dtype())
+     nsteps = int(nsteps)
+     dt_val = float(dt) if isinstance(dt, torch.Tensor) else float(dt)
+     trajectory = [x.detach().clone()]
+@@ -432,7 +432,7 @@
+             x = model(x)
+             trajectory.append(x.detach().clone())
+     states = torch.stack(trajectory)
+-    t = torch.arange(states.shape[0]).float() * dt_val
++    t = torch.arange(states.shape[0]).to(torch.get_default_dtype()) * dt_val
+     if states.dim() == 1 or states.shape[-1] == 1:
+         plt.figure(figsize=(10, 6))
+         plt.plot(t.numpy(), states.squeeze().numpy())
+--- a/physika/features/classes.py
++++ b/physika/features/classes.py
+@@ -286,11 +286,11 @@
+                 if pname in grad_targets:
+                     method_lines.append(
+                         f"        {pname} = torch.as_tensor("
+-                        f"{pname}, device=DEVICE).float().requires_grad_(True)"
++                        f"{pname}, device=DEVICE).to(torch.get_default_dtype()).requires_grad_(True)"
+                     )
+                 else:
+                     method_lines.append(
+-                        f"        {pname} = torch.as_tensor({pname}, device=DEVICE).float()"
++                        f"        {pname} = torch.as_tensor({pname}, device=DEVICE).to(torch.get_default_dtype())"
+                     )
+ 
+     # lower torch code from CIC elaborated term
+@@ -419,7 +419,7 @@
+     class Particle(nn.Module):
+         def __init__(self, mass):
+             super().__init__()
+-            self.mass = torch.as_tensor(mass).float()
++            self.mass = torch.as_tensor(mass).to(torch.get_default_dtype())
+             self.learnable_params = [self.mass]
+     <BLANKLINE>
+         def ke(self):
+@@ -471,16 +471,16 @@
+             else:
+                 # add tensor so grad flows through
+                 class_lines.append(
+-                    f"        self.{pname} = torch.as_tensor({pname}).float()")
++                    f"        self.{pname} = torch.as_tensor({pname}).to(torch.get_default_dtype())")
+         elif ptype == "ℕ":
+             class_lines.append(f"        self.{pname} = int({pname})")
+         elif ptype == "list":
+             class_lines.append(
+-                f"        self.{pname} = nn.ModuleList({pname}) if any(isinstance(i, nn.Module) for i in {pname}) else torch.as_tensor({pname}).float() if all(isinstance(i, (int, float, torch.Tensor)) for i in {pname}) else list({pname})"
++                f"        self.{pname} = nn.ModuleList({pname}) if any(isinstance(i, nn.Module) for i in {pname}) else torch.as_tensor({pname}).to(torch.get_default_dtype()) if all(isinstance(i, (int, float, torch.Tensor)) for i in {pname}) else list({pname})"
+             )
+         else:
+             class_lines.append(
+-                f"        self.{pname} = torch.as_tensor({pname}).float() "
++                f"        self.{pname} = torch.as_tensor({pname}).to(torch.get_default_dtype()) "
+                 f"if isinstance({pname}, (int, float, torch.Tensor)) else {pname}"  # noqa :E501
+             )
+ 
+@@ -1447,7 +1447,7 @@
+         ...     "class Particle(nn.Module):",
+         ...     "    def __init__(self, mass):",
+         ...     "        super().__init__()",
+-        ...     "        self.mass = torch.as_tensor(mass).float()",
++        ...     "        self.mass = torch.as_tensor(mass).to(torch.get_default_dtype())",
+         ...     "        self.learnable_params = [self.mass]",
+         ...     "",
+         ...     "    @property",
+--- a/physika/core/torch_lowering.py
++++ b/physika/core/torch_lowering.py
+@@ -566,7 +566,7 @@
+                 )
+                 if isinstance(elem_type_arg,
+                               Const) and elem_type_arg.name == "Real":
+-                    return f"{stack_src}.float()"
++                    return f"{stack_src}.to(torch.get_default_dtype())"
+                 return stack_src
+             if name == "Vec.sum":
+                 return f"torch.sum({lower(args[1], names, env, resolved_names)})"  # noqa: E501
+@@ -586,7 +586,7 @@
+             if name == "Vec.cons":
+                 hd_src = lower(args[2], names, env, resolved_names)
+                 tl_src = lower(args[3], names, env, resolved_names)
+-                return f"torch.cat([torch.as_tensor([{hd_src}]).float(), {tl_src}])"  # noqa: E501
++                return f"torch.cat([torch.as_tensor([{hd_src}]).to(torch.get_default_dtype()), {tl_src}])"  # noqa: E501
+             if name == "Vec.dot":
+                 return (
+                     f"torch.dot({lower(args[1], names, env, resolved_names)}, "
+@@ -711,12 +711,12 @@
+                     "args, expected 1")
+             arg_src = lower(args[0], names, env, resolved_names)
+             if head.name == "abs":
+-                # ``abs`` must preserve a complex dtype -- ``.float()`` would
++                # ``abs`` must preserve a complex dtype -- ``.to(torch.get_default_dtype())`` would
+                 # silently drop the imaginary part (and its gradient). It
+                 # accepts integer tensors directly, so a plain
+                 # ``torch.as_tensor`` is enough.
+                 return f"torch.abs(torch.as_tensor({arg_src}))"
+-            return f"torch.{head.name}(torch.as_tensor({arg_src}).float())"
++            return f"torch.{head.name}(torch.as_tensor({arg_src}).to(torch.get_default_dtype()))"
+ 
+         if isinstance(head, Const) and head.name == "grad":
+             if len(args) != 2:
+--- a/physika/utils/ast_utils.py
++++ b/physika/utils/ast_utils.py
+@@ -652,7 +652,7 @@
+         if all_numeric:
+             if contains_complex:
+                 return (f"torch.tensor([{', '.join(elem_strs)}], "
+-                        f"dtype=torch.complex64)")
++                        f"dtype=torch.tensor(1j).dtype)")
+             return (f"torch.tensor([{', '.join(elem_strs)}], "
+                     f"device=DEVICE)")
+ 
+@@ -678,7 +678,7 @@
+ 
+             inner_lists = [array_to_list(e) for e in elements]
+             if contains_complex:
+-                return f"torch.tensor([{', '.join(inner_lists)}], dtype=torch.complex64)"  # noqa
++                return f"torch.tensor([{', '.join(inner_lists)}], dtype=torch.tensor(1j).dtype)"  # noqa
+             return f"torch.tensor([{', '.join(inner_lists)}], device=DEVICE)"  # noqa
+         else:
+             all_numeric = all(
+@@ -692,12 +692,12 @@
+             ]
+             if all_numeric:
+                 if contains_complex:
+-                    return f"torch.tensor([{', '.join(elem_strs)}], dtype=torch.complex64)"  # noqa
++                    return f"torch.tensor([{', '.join(elem_strs)}], dtype=torch.tensor(1j).dtype)"  # noqa
+                 return f"torch.tensor([{', '.join(elem_strs)}], device=DEVICE)"  # noqa
+             else:
+                 if contains_complex:
+                     wrapped = [
+-                        f"torch.as_tensor({s}, dtype=torch.complex64)"
++                        f"torch.as_tensor({s}, dtype=torch.tensor(1j).dtype)"
+                         for s in elem_strs
+                     ]
+                     return f"torch.stack([{', '.join(wrapped)}])"
+@@ -842,7 +842,7 @@
+             return ("(lambda *args: "
+                     f"sp.lambdify({vars_code}, {expr_code}, modules='torch')"
+                     "("
+-                    "*[torch.as_tensor(a).float() "
++                    "*[torch.as_tensor(a).to(torch.get_default_dtype()) "
+                     "if not isinstance(a, torch.Tensor) "
+                     "else a "
+                     "for a in args]"
+@@ -1919,16 +1919,16 @@
+             dtype = type_spec[1]
+             if dtype == "ℂ":
+                 return (f"{name} = "
+-                        f"torch.as_tensor({expr_code}, dtype=torch.complex64)")
++                        f"torch.as_tensor({expr_code}, dtype=torch.tensor(1j).dtype)")
+             if dtype == "ℝ":
+                 return (f"{name} = "
+-                        f"torch.as_tensor({expr_code}, dtype=torch.float32)")
++                        f"torch.as_tensor({expr_code}, dtype=torch.get_default_dtype())")
+ 
+         # Scalar value
+         if type_spec == "\u2124":
+             return f"{name} = int({expr_code})"
+         if type_spec == "\u2102":
+-            return f"{name} = torch.tensor({expr_code}, dtype=torch.complex64)"
++            return f"{name} = torch.tensor({expr_code}, dtype=torch.tensor(1j).dtype)"
+ 
+         return f"{name} = {expr_code}"
+ 

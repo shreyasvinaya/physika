@@ -17,8 +17,8 @@ def f(x):
 class Rectangle(nn.Module):
     def __init__(self, length, width):
         super().__init__()
-        self.length = torch.as_tensor(length).float()
-        self.width = torch.as_tensor(width).float()
+        self.length = torch.as_tensor(length).to(torch.get_default_dtype())
+        self.width = torch.as_tensor(width).to(torch.get_default_dtype())
 
     def diagonal(self):
         this = self

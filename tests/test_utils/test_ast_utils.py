@@ -985,7 +985,7 @@ class TestGenerateStatement:
                                   set()) == 'x = 3.0'
         assert generate_statement(
             ("decl", "x", "ℂ", ("num", 3j), 1),
-            set()) == 'x = torch.tensor(3j, dtype=torch.complex64)'
+            set()) == 'x = torch.tensor(3j, dtype=torch.tensor(1j).dtype)'
         assert generate_statement(
             ("decl", "t",
              ("tensor", [(3, "invariant")]), ("array", [("num", 1.0),
@@ -997,7 +997,8 @@ class TestGenerateStatement:
              ("tensor", [(3, "invariant")]), ("array", [("complex", 1j),
                                                         ("complex", 2j),
                                                         ("complex", 3j)]), 1),
-            set()) == 't = torch.tensor([1j, 2j, 3j], dtype=torch.complex64)'
+            set()
+        ) == 't = torch.tensor([1j, 2j, 3j], dtype=torch.tensor(1j).dtype)'
 
     def test_solve_decl_statement(self):
         """

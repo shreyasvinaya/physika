@@ -31,7 +31,7 @@ class ExampleClass(nn.Module):
 class ScalarClass(nn.Module):
     def __init__(self, x):
         super().__init__()
-        self.x = torch.as_tensor(x).float()
+        self.x = torch.as_tensor(x).to(torch.get_default_dtype())
 
     def return_member_variable(self):
         this = self
@@ -40,8 +40,8 @@ class ScalarClass(nn.Module):
 class Vec(nn.Module):
     def __init__(self, x, y):
         super().__init__()
-        self.x = torch.as_tensor(x).float()
-        self.y = torch.as_tensor(y).float()
+        self.x = torch.as_tensor(x).to(torch.get_default_dtype())
+        self.y = torch.as_tensor(y).to(torch.get_default_dtype())
 
     def dot(self, other):
         this = self
@@ -49,7 +49,7 @@ class Vec(nn.Module):
 
     def scale(self, s):
         this = self
-        s = torch.as_tensor(s, device=DEVICE).float()
+        s = torch.as_tensor(s, device=DEVICE).to(torch.get_default_dtype())
         return Vec((self.x * s), (self.y * s))
 
     def norm_sq(self):
@@ -59,9 +59,9 @@ class Vec(nn.Module):
 class Particle2d(nn.Module):
     def __init__(self, pos, vel, mass):
         super().__init__()
-        self.pos = torch.as_tensor(pos).float()
-        self.vel = torch.as_tensor(vel).float()
-        self.mass = torch.as_tensor(mass).float()
+        self.pos = torch.as_tensor(pos).to(torch.get_default_dtype())
+        self.vel = torch.as_tensor(vel).to(torch.get_default_dtype())
+        self.mass = torch.as_tensor(mass).to(torch.get_default_dtype())
 
     def kinetic_energy(self):
         this = self
@@ -69,8 +69,8 @@ class Particle2d(nn.Module):
 
     def step(self, force, dt):
         this = self
-        force = torch.as_tensor(force, device=DEVICE).float()
-        dt = torch.as_tensor(dt, device=DEVICE).float()
+        force = torch.as_tensor(force, device=DEVICE).to(torch.get_default_dtype())
+        dt = torch.as_tensor(dt, device=DEVICE).to(torch.get_default_dtype())
         acc = (force * (1.0 / self.mass))
         new_vel = (self.vel + (acc * dt))
         new_pos = (self.pos + (self.vel * dt))
@@ -79,7 +79,7 @@ class Particle2d(nn.Module):
 class A(nn.Module):
     def __init__(self, x):
         super().__init__()
-        self.x = torch.as_tensor(x).float()
+        self.x = torch.as_tensor(x).to(torch.get_default_dtype())
 
 class B(nn.Module):
     def __init__(self, objA):

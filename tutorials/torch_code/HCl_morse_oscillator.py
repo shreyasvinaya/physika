@@ -4,6 +4,7 @@ import torch.optim as optim
 from physika.runtime import DEVICE
 
 from physika.runtime import print
+from physika.runtime import atan2
 from physika.runtime import compute_grad
 
 # === Functions ===
@@ -106,7 +107,7 @@ def jacobi_diagonalize():
             if jacobi_largest <= jacobi_tolerance:
                 jacobi_converged_local = jacobi_converged
         if jacobi_largest > jacobi_tolerance:
-            jacobi_angle = (0.5 * torch.atan2((2.0 * projected_work_matrix[int(jacobi_p), int(jacobi_q)]), (projected_work_matrix[int(jacobi_q), int(jacobi_q)] - projected_work_matrix[int(jacobi_p), int(jacobi_p)])))
+            jacobi_angle = (0.5 * atan2((2.0 * projected_work_matrix[int(jacobi_p), int(jacobi_q)]), (projected_work_matrix[int(jacobi_q), int(jacobi_q)] - projected_work_matrix[int(jacobi_p), int(jacobi_p)])))
             jacobi_cosine = torch.cos(jacobi_angle if isinstance(jacobi_angle, torch.Tensor) else torch.tensor(float(jacobi_angle)))
             jacobi_sine = torch.sin(jacobi_angle if isinstance(jacobi_angle, torch.Tensor) else torch.tensor(float(jacobi_angle)))
             jacobi_app = (projected_work_matrix[int(jacobi_p), int(jacobi_p)] + 0.0)

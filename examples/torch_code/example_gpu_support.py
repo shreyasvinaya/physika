@@ -14,8 +14,8 @@ class MatrixMultiply(nn.Module):
 
     def forward(self, A, B):
         this = self
-        A = torch.as_tensor(A, device=DEVICE).float()
-        B = torch.as_tensor(B, device=DEVICE).float()
+        A = torch.as_tensor(A, device=DEVICE).to(torch.get_default_dtype())
+        B = torch.as_tensor(B, device=DEVICE).to(torch.get_default_dtype())
         return (A @ B)
 
 # === Program ===

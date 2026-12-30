@@ -9,7 +9,7 @@ from physika.runtime import print
 def dot(u, v, n=None):
     if n is None:
         n = int(u.shape[0])
-    return torch.sum(torch.stack([torch.as_tensor((u[int(i)] * v[int(i)])) for i in range(int(n))]).float())
+    return torch.sum(torch.stack([torch.as_tensor((u[int(i)] * v[int(i)])) for i in range(int(n))]).to(torch.get_default_dtype()))
 
 def append(u, v, n=None):
     if n is None:
@@ -28,7 +28,7 @@ def outer3(u, v, w, m=None, n=None, p=None):
         n = int(v.shape[0])
     if p is None:
         p = int(w.shape[0])
-    return torch.stack([torch.as_tensor(torch.stack([torch.as_tensor(torch.stack([torch.as_tensor(((u[int(i)] * v[int(j)]) * w[int(k)])) for k in range(int(p))]).float()) for j in range(int(n))])) for i in range(int(m))])
+    return torch.stack([torch.as_tensor(torch.stack([torch.as_tensor(torch.stack([torch.as_tensor(((u[int(i)] * v[int(j)]) * w[int(k)])) for k in range(int(p))]).to(torch.get_default_dtype())) for j in range(int(n))])) for i in range(int(m))])
 
 def append_row(x, row, m=None, n=None):
     if m is None:

@@ -40,7 +40,7 @@ def f_return_list(x, y, z):
 class A(nn.Module):
     def __init__(self, x):
         super().__init__()
-        self.x = nn.ModuleList(x) if any(isinstance(i, nn.Module) for i in x) else torch.as_tensor(x).float() if all(isinstance(i, (int, float, torch.Tensor)) for i in x) else list(x)
+        self.x = nn.ModuleList(x) if any(isinstance(i, nn.Module) for i in x) else torch.as_tensor(x).to(torch.get_default_dtype()) if all(isinstance(i, (int, float, torch.Tensor)) for i in x) else list(x)
 
     def get_list(self):
         this = self
@@ -48,15 +48,15 @@ class A(nn.Module):
 
     def get_value_list(self, value1, value2):
         this = self
-        value1 = torch.as_tensor(value1, device=DEVICE).float()
-        value2 = torch.as_tensor(value2, device=DEVICE).float()
+        value1 = torch.as_tensor(value1, device=DEVICE).to(torch.get_default_dtype())
+        value2 = torch.as_tensor(value2, device=DEVICE).to(torch.get_default_dtype())
         results = [value1, value2]
         return results
 
 # === Program ===
 x = torch.tensor([1.0, 2.0, 3.0], device=DEVICE)
 y = torch.tensor([9.0, 3.0, 5.0, 1.0, 4.0], device=DEVICE)
-complex_list = torch.tensor([1j, 2j, 3j], dtype=torch.complex64)
+complex_list = torch.tensor([1j, 2j, 3j], dtype=torch.tensor(1j).dtype)
 simple_nested_list = [x, y]
 nested_list = [1, 2, x, [x, y]]
 mixed_list = [1, x, complex_list, [y, complex_list]]
@@ -67,7 +67,7 @@ print(simple_nested_list)
 print(nested_list)
 print(mixed_list)
 simple_index_x = x[int(0)]
-simple_complex_index = torch.tensor(complex_list[int(1)], dtype=torch.complex64)
+simple_complex_index = torch.tensor(complex_list[int(1)], dtype=torch.tensor(1j).dtype)
 index_simple_nested_list = simple_nested_list[int(0)]
 index_nested_list = nested_list[int(3)]
 index_mixed_list = mixed_list[int(3)]

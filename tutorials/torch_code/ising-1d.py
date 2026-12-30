@@ -48,12 +48,12 @@ class MeanFieldIsing(nn.Module):
     def loss(self, spins, log_prob, J, h, β, size):
         this = self
         n = int(spins.shape[0])
-        spins = torch.as_tensor(spins, device=DEVICE).float()
-        log_prob = torch.as_tensor(log_prob, device=DEVICE).float()
-        J = torch.as_tensor(J, device=DEVICE).float()
-        h = torch.as_tensor(h, device=DEVICE).float()
-        β = torch.as_tensor(β, device=DEVICE).float()
-        size = torch.as_tensor(size, device=DEVICE).float()
+        spins = torch.as_tensor(spins, device=DEVICE).to(torch.get_default_dtype())
+        log_prob = torch.as_tensor(log_prob, device=DEVICE).to(torch.get_default_dtype())
+        J = torch.as_tensor(J, device=DEVICE).to(torch.get_default_dtype())
+        h = torch.as_tensor(h, device=DEVICE).to(torch.get_default_dtype())
+        β = torch.as_tensor(β, device=DEVICE).to(torch.get_default_dtype())
+        size = torch.as_tensor(size, device=DEVICE).to(torch.get_default_dtype())
         p = (1.0 / (1.0 + torch.exp((-self.logit_p) if isinstance((-self.logit_p), torch.Tensor) else torch.tensor(float((-self.logit_p))))))
         energy_ps = (H(J, h, spins, size) / n)
         energy_term = ((β * (energy_ps - self.baseline)) * torch.sum(log_prob if isinstance(log_prob, torch.Tensor) else torch.tensor(float(log_prob))))
@@ -62,10 +62,10 @@ class MeanFieldIsing(nn.Module):
 
     def train(self, n, n_steps, n_batch, lr, J, h, β, size):
         this = self
-        lr = torch.as_tensor(lr, device=DEVICE).float()
-        J = torch.as_tensor(J, device=DEVICE).float()
-        h = torch.as_tensor(h, device=DEVICE).float()
-        β = torch.as_tensor(β, device=DEVICE).float()
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+        J = torch.as_tensor(J, device=DEVICE).to(torch.get_default_dtype())
+        h = torch.as_tensor(h, device=DEVICE).to(torch.get_default_dtype())
+        β = torch.as_tensor(β, device=DEVICE).to(torch.get_default_dtype())
         spins_0, log_prob_0 = self(n)
         self.baseline = (H(J, h, spins_0, size) / n)
         for step in range(int(0), int(n_steps)):
@@ -81,7 +81,7 @@ class MeanFieldIsing(nn.Module):
 
     def update(self, lr, learnable_grads):
         this = self
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         with torch.no_grad():
             self.logit_p.copy_((self.logit_p - (lr * learnable_grads[int(0)])))
 

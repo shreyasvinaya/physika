@@ -134,7 +134,7 @@ class ODEFunc(nn.Module):
 
     def forward(self, x):
         this = self
-        x = torch.as_tensor(x, device=DEVICE).float()
+        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
         h1 = tanh(((self.W1 @ x) + self.B1))
         out = ((self.W2 @ h1) + self.B2)
         return out
@@ -142,18 +142,18 @@ class ODEFunc(nn.Module):
 class AdamOptimizer(nn.Module):
     def __init__(self, lr, beta1, beta2, eps, t, m, v):
         super().__init__()
-        self.lr = torch.as_tensor(lr).float()
-        self.beta1 = torch.as_tensor(beta1).float()
-        self.beta2 = torch.as_tensor(beta2).float()
-        self.eps = torch.as_tensor(eps).float()
-        self.t = torch.as_tensor(t).float()
-        self.m = torch.as_tensor(m).float()
-        self.v = torch.as_tensor(v).float()
+        self.lr = torch.as_tensor(lr).to(torch.get_default_dtype())
+        self.beta1 = torch.as_tensor(beta1).to(torch.get_default_dtype())
+        self.beta2 = torch.as_tensor(beta2).to(torch.get_default_dtype())
+        self.eps = torch.as_tensor(eps).to(torch.get_default_dtype())
+        self.t = torch.as_tensor(t).to(torch.get_default_dtype())
+        self.m = torch.as_tensor(m).to(torch.get_default_dtype())
+        self.v = torch.as_tensor(v).to(torch.get_default_dtype())
 
     def step(self, param, grad):
         this = self
-        param = torch.as_tensor(param, device=DEVICE).float()
-        grad = torch.as_tensor(grad, device=DEVICE).float()
+        param = torch.as_tensor(param, device=DEVICE).to(torch.get_default_dtype())
+        grad = torch.as_tensor(grad, device=DEVICE).to(torch.get_default_dtype())
         with torch.no_grad():
             self.t.copy_((self.t + 1.0))
         with torch.no_grad():

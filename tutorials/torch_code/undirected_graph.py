@@ -32,7 +32,7 @@ class UndirectedGraph(nn.Module):
 
     def degree(self, u):
         this = self
-        u = torch.as_tensor(u, device=DEVICE).float()
+        u = torch.as_tensor(u, device=DEVICE).to(torch.get_default_dtype())
         m = self.adjacency
         r = m[int(u)]
         return torch.sum(r if isinstance(r, torch.Tensor) else torch.tensor(float(r)))
@@ -40,7 +40,7 @@ class UndirectedGraph(nn.Module):
     def sq_degree_sum(self, s):
         this = self
         n = int(self.adjacency.shape[0])
-        s = torch.as_tensor(s, device=DEVICE).float()
+        s = torch.as_tensor(s, device=DEVICE).to(torch.get_default_dtype())
         m = self.adjacency
         acc = 0
         for i in range(int(0), int(n)):
@@ -58,7 +58,7 @@ class UndirectedGraph(nn.Module):
     def add_weighted_edge(self, u, v, w):
         this = self
         n = int(self.adjacency.shape[0])
-        w = torch.as_tensor(w, device=DEVICE).float()
+        w = torch.as_tensor(w, device=DEVICE).to(torch.get_default_dtype())
         m = self.adjacency
         new_adj = torch.stack([torch.stack([m[int(a), int(b)] for _fi_b in range(int(n)) for b in [torch.tensor(float(_fi_b), device=DEVICE)]]) for _fi_a in range(int(n)) for a in [torch.tensor(float(_fi_a), device=DEVICE)]])
         new_adj[int(u), int(v)] = w

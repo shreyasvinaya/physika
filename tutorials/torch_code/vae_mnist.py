@@ -36,7 +36,7 @@ class Encoder(nn.Module):
 
     def forward(self, x):
         this = self
-        x = torch.as_tensor(x, device=DEVICE).float()
+        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
         he = tanh(((x @ self.We) + self.be))
         μ = ((he @ self.Wμ) + self.bμ)
         lv = ((he @ self.Wl) + self.bl)
@@ -44,7 +44,7 @@ class Encoder(nn.Module):
 
     def update_params(self, lr, learnable_grads):
         this = self
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         with torch.no_grad():
             self.We.copy_((self.We - (lr * learnable_grads[int(0)])))
         with torch.no_grad():
@@ -69,13 +69,13 @@ class Decoder(nn.Module):
 
     def forward(self, z):
         this = self
-        z = torch.as_tensor(z, device=DEVICE).float()
+        z = torch.as_tensor(z, device=DEVICE).to(torch.get_default_dtype())
         hid = tanh(((z @ self.Wa) + self.ba))
         return sigmoid(((hid @ self.Wo) + self.bo))
 
     def update_params(self, lr, learnable_grads):
         this = self
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         with torch.no_grad():
             self.Wa.copy_((self.Wa - (lr * learnable_grads[int(0)])))
         with torch.no_grad():
@@ -97,7 +97,7 @@ class VariationalAutoEncoder(nn.Module):
 
     def forward(self, x):
         this = self
-        x = torch.as_tensor(x, device=DEVICE).float()
+        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
         self.μ, self.lv = self.enc(x)
         self.μ = self.μ
         self.lv = self.lv
@@ -109,17 +109,17 @@ class VariationalAutoEncoder(nn.Module):
 
     def loss(self, target, x_hat):
         this = self
-        target = torch.as_tensor(target, device=DEVICE).float()
-        x_hat = torch.as_tensor(x_hat, device=DEVICE).float()
+        target = torch.as_tensor(target, device=DEVICE).to(torch.get_default_dtype())
+        x_hat = torch.as_tensor(x_hat, device=DEVICE).to(torch.get_default_dtype())
         kl = ((-0.5) * torch.sum((((1.0 + self.lv) - (self.μ ** 2)) - torch.exp(self.lv if isinstance(self.lv, torch.Tensor) else torch.tensor(float(self.lv)))) if isinstance((((1.0 + self.lv) - (self.μ ** 2)) - torch.exp(self.lv if isinstance(self.lv, torch.Tensor) else torch.tensor(float(self.lv)))), torch.Tensor) else torch.tensor(float((((1.0 + self.lv) - (self.μ ** 2)) - torch.exp(self.lv if isinstance(self.lv, torch.Tensor) else torch.tensor(float(self.lv))))))))
         recon = (-torch.sum(((target * torch.log((x_hat + 1e-07) if isinstance((x_hat + 1e-07), torch.Tensor) else torch.tensor(float((x_hat + 1e-07))))) + ((1.0 - target) * torch.log(((1.0 - x_hat) + 1e-07) if isinstance(((1.0 - x_hat) + 1e-07), torch.Tensor) else torch.tensor(float(((1.0 - x_hat) + 1e-07)))))) if isinstance(((target * torch.log((x_hat + 1e-07) if isinstance((x_hat + 1e-07), torch.Tensor) else torch.tensor(float((x_hat + 1e-07))))) + ((1.0 - target) * torch.log(((1.0 - x_hat) + 1e-07) if isinstance(((1.0 - x_hat) + 1e-07), torch.Tensor) else torch.tensor(float(((1.0 - x_hat) + 1e-07)))))), torch.Tensor) else torch.tensor(float(((target * torch.log((x_hat + 1e-07) if isinstance((x_hat + 1e-07), torch.Tensor) else torch.tensor(float((x_hat + 1e-07))))) + ((1.0 - target) * torch.log(((1.0 - x_hat) + 1e-07) if isinstance(((1.0 - x_hat) + 1e-07), torch.Tensor) else torch.tensor(float(((1.0 - x_hat) + 1e-07))))))))))
         return (kl + recon)
 
     def train(self, X, epochs, lr, images):
         this = self
-        X = torch.as_tensor(X, device=DEVICE).float()
-        lr = torch.as_tensor(lr, device=DEVICE).float()
-        images = torch.as_tensor(images, device=DEVICE).float()
+        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
+        images = torch.as_tensor(images, device=DEVICE).to(torch.get_default_dtype())
         for epoch in range(int(0), int(epochs)):
             for i in range(int(0), int(images)):
                 x = torch.stack([torch.as_tensor(X[int(i)])])

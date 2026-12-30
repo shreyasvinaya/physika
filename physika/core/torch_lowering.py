@@ -566,7 +566,7 @@ def lower(expr: Expr, names: Dict[FVarId, str], env: Environment,
                 )
                 if isinstance(elem_type_arg,
                               Const) and elem_type_arg.name == "Real":
-                    return f"{stack_src}.float()"
+                    return f"{stack_src}.to(torch.get_default_dtype())"
                 return stack_src
             if name == "Vec.sum":
                 return f"torch.sum({lower(args[1], names, env, resolved_names)})"  # noqa: E501
@@ -586,7 +586,7 @@ def lower(expr: Expr, names: Dict[FVarId, str], env: Environment,
             if name == "Vec.cons":
                 hd_src = lower(args[2], names, env, resolved_names)
                 tl_src = lower(args[3], names, env, resolved_names)
-                return f"torch.cat([torch.as_tensor([{hd_src}]).float(), {tl_src}])"  # noqa: E501
+                return f"torch.cat([torch.as_tensor([{hd_src}]).to(torch.get_default_dtype()), {tl_src}])"  # noqa: E501
             if name == "Vec.dot":
                 return (
                     f"torch.dot({lower(args[1], names, env, resolved_names)}, "
@@ -711,12 +711,13 @@ def lower(expr: Expr, names: Dict[FVarId, str], env: Environment,
                     "args, expected 1")
             arg_src = lower(args[0], names, env, resolved_names)
             if head.name == "abs":
-                # ``abs`` must preserve a complex dtype -- ``.float()`` would
+                # ``abs`` must preserve a complex dtype -- a cast would
                 # silently drop the imaginary part (and its gradient). It
                 # accepts integer tensors directly, so a plain
                 # ``torch.as_tensor`` is enough.
                 return f"torch.abs(torch.as_tensor({arg_src}))"
-            return f"torch.{head.name}(torch.as_tensor({arg_src}).float())"
+            return (f"torch.{head.name}(torch.as_tensor({arg_src})"
+                    ".to(torch.get_default_dtype()))")
 
         if isinstance(head, Const) and head.name == "grad":
             if len(args) != 2:

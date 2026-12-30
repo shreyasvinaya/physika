@@ -50,7 +50,7 @@ class FullyConnectedNetwork(nn.Module):
 
     def forward(self, x):
         this = self
-        x = torch.as_tensor(x, device=DEVICE).float()
+        x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
         for k in range(int(0), int(2)):
             x = sigma(((self.W[int(k)] @ x) + self.B[int(k)]))
         results = ((self.w @ x) + self.b)
@@ -58,15 +58,15 @@ class FullyConnectedNetwork(nn.Module):
 
     def loss(self, y, target):
         this = self
-        y = torch.as_tensor(y, device=DEVICE).float()
-        target = torch.as_tensor(target, device=DEVICE).float()
+        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
+        target = torch.as_tensor(target, device=DEVICE).to(torch.get_default_dtype())
         return ((y - target) ** 2.0)
 
     def train(self, X, y, epochs, lr):
         this = self
-        X = torch.as_tensor(X, device=DEVICE).float()
-        y = torch.as_tensor(y, device=DEVICE).float()
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
+        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         len_dataset = get_3d_array_depth(X)
         last_loss = 0
         for i in range(int(0), int(epochs)):
@@ -82,8 +82,8 @@ class FullyConnectedNetwork(nn.Module):
 
     def evaluate(self, X, y):
         this = self
-        X = torch.as_tensor(X, device=DEVICE).float()
-        y = torch.as_tensor(y, device=DEVICE).float()
+        X = torch.as_tensor(X, device=DEVICE).to(torch.get_default_dtype())
+        y = torch.as_tensor(y, device=DEVICE).to(torch.get_default_dtype())
         x = 1.5
         len_dataset = get_3d_array_depth(X)
         total_loss = 0
@@ -95,7 +95,7 @@ class FullyConnectedNetwork(nn.Module):
 
     def update_params(self, lr, learnable_grads):
         this = self
-        lr = torch.as_tensor(lr, device=DEVICE).float()
+        lr = torch.as_tensor(lr, device=DEVICE).to(torch.get_default_dtype())
         for idx in range(len(learnable_grads)):
             with torch.no_grad():
                 self.learnable_params[int(idx)].copy_((self.learnable_params[int(idx)] - (lr * learnable_grads[int(idx)])))

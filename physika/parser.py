@@ -21,7 +21,7 @@ precedence = (
     ("left", "MATMUL"),
     ("right", "POWER"),
     (
-        "left", "LBRACKET"
+        "left", "LBRACKET", "DOT"
     ),  # parse [ before doing arithmetic operations for multiple iter indexing
     ("right", "EQUALS"),
 )
@@ -1409,6 +1409,11 @@ def p_term_binop(p):
         p[0] = ("mod", p[1], p[3])
     else:  # @
         p[0] = ("matmul", p[1], p[3])
+
+
+def p_factor_call_index(p):
+    """factor : ID LPAREN args RPAREN LBRACKET expr RBRACKET"""
+    p[0] = ("chain_index", ("call", p[1], p[3]), p[6])
 
 
 def p_term_power(p):
