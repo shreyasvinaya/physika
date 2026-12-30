@@ -320,6 +320,7 @@ def from_ast_to_torch(unified_ast: Dict[str, Any],
         imports.append("from physika.runtime import animate")
     if needs_sympy:
         imports.append("import sympy as sp")
+    import_line = len(code_lines)
     code_lines.append("\n".join(imports))
     code_lines.append("")
 
@@ -448,6 +449,12 @@ def from_ast_to_torch(unified_ast: Dict[str, Any],
         if stmt_code:
             code_lines.append(stmt_code)
         update_unit_env(stmt, unit_env, func_sigs)
+
+    for helper in ("_math_tensor", "_physika_index"):
+        statement = f"from physika.runtime import {helper}"
+        if statement not in imports and any(f"{helper}(" in line
+                                            for line in code_lines):
+            code_lines[import_line] += "\n" + statement
 
     # Join all code
     generated_code = "\n".join(code_lines)

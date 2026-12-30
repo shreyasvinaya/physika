@@ -6,10 +6,21 @@ All seven examples below now pass unchanged. In order, they produce 1.5,
 2.0, the sequence 3, 3, 5, 5 followed by 0, a single 2.0, exp(2i), 5.0 and
 1.0. The explanations below describe the original failures.
 
-Six of the nine affected archived calls completed without workarounds.
-Q6 calls 4 and 32 and Q21 call 2 still require mask or vector indexing.
-The four comparison diagnostics also cleared. Three programs then failed
-at tensor concatenation and one retained a dimension mismatch.
+Six of nine archived calls completed after the first round of fixes.
+The other three now also run unchanged with double precision.
+
+* Q6 call 4 selected 63 rows in each layer, matching an independent
+  PyTorch grid count. The parser previously split subtraction from
+  untyped assignments, silently changing the grid.
+* Q6 call 32 built a 126-state basis. Literal lists passed to
+  `torch.cat` now remain sequences of tensors.
+* Q21 call 2 completed after scalar promotion in `torch.log`.
+  The source declares three outputs but constructs and returns six.
+
+All three previously converted a tensor selector to a single integer.
+Reads and writes now preserve masks and integer vectors. The two
+function-based programs used the fallback checker. These replays
+establish execution recovery only. No answers were regraded.
 
 ## Follow-up audit, 19 December 2026
 

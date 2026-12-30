@@ -7,6 +7,7 @@ from physika.runtime import print
 from physika.runtime import _math_tensor
 from physika.runtime import atan2
 from physika.runtime import compute_grad
+from physika.runtime import _physika_index
 
 # === Functions ===
 def hand(θ, l, n):
@@ -67,9 +68,9 @@ print(print((2.0 * (d @ J))))
 history = torch.zeros(int(steps), int(n_bones), device=DEVICE)
 gradients = torch.zeros(int(steps), int(n_bones), device=DEVICE)
 for i in range(int(0), int(steps)):
-    history[int(i)] = θ
+    history[_physika_index(i)] = θ
     g = compute_grad(lambda _dθ: L(_dθ, l, n_bones, target), θ)
-    gradients[int(i)] = g
+    gradients[_physika_index(i)] = g
     θ = (θ - (η * g))
 print(print(θ))
 print(print(hand(θ, l, n_bones)))
