@@ -6,6 +6,7 @@ from physika.runtime import DEVICE
 from physika.runtime import print
 from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
+from physika.runtime import _physika_index
 
 # === Functions ===
 def dft(x):
@@ -22,8 +23,8 @@ def ct_fft(x, s):
     if s == 1.0:
         return x
     half_size = (s / 2)
-    even = torch.stack([x[int((2 * a))] for _fi_a in range(int(half_size)) for a in [torch.tensor(float(_fi_a), device=DEVICE)]])
-    odd = torch.stack([x[int(((2 * a) + 1))] for _fi_a in range(int(half_size)) for a in [torch.tensor(float(_fi_a), device=DEVICE)]])
+    even = torch.stack([x[_physika_index((2 * a))] for _fi_a in range(int(half_size)) for a in [torch.tensor(float(_fi_a), device=DEVICE)]])
+    odd = torch.stack([x[_physika_index(((2 * a) + 1))] for _fi_a in range(int(half_size)) for a in [torch.tensor(float(_fi_a), device=DEVICE)]])
     E = ct_fft(even, half_size)
     O = ct_fft(odd, half_size)
     twiddle = torch.stack([(torch.cos(_math_tensor((((2 * π) * k) / s))) - (1j * torch.sin(_math_tensor((((2 * π) * k) / s))))) for _fi_k in range(int(half_size)) for k in [torch.tensor(float(_fi_k), device=DEVICE)]])
@@ -36,8 +37,8 @@ def ict_fft(X, total_size):
     if s == 1.0:
         return X
     half_size = (s / 2)
-    even = torch.stack([X[int((2 * a))] for _fi_a in range(int(half_size)) for a in [torch.tensor(float(_fi_a), device=DEVICE)]])
-    odd = torch.stack([X[int(((2 * a) + 1))] for _fi_a in range(int(half_size)) for a in [torch.tensor(float(_fi_a), device=DEVICE)]])
+    even = torch.stack([X[_physika_index((2 * a))] for _fi_a in range(int(half_size)) for a in [torch.tensor(float(_fi_a), device=DEVICE)]])
+    odd = torch.stack([X[_physika_index(((2 * a) + 1))] for _fi_a in range(int(half_size)) for a in [torch.tensor(float(_fi_a), device=DEVICE)]])
     E = ict_fft(even, total_size)
     O = ict_fft(odd, total_size)
     inv_twiddle = torch.stack([(torch.cos(_math_tensor((((2 * π) * k) / s))) + (1j * torch.sin(_math_tensor((((2 * π) * k) / s))))) for _fi_k in range(int(half_size)) for k in [torch.tensor(float(_fi_k), device=DEVICE)]])

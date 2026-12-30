@@ -6,6 +6,7 @@ from physika.runtime import DEVICE
 from physika.runtime import print
 from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
+from physika.runtime import _physika_index
 
 # === Functions ===
 def zero_1d_array(len):
@@ -81,11 +82,11 @@ def particle_rhs(c, radius, diffusivity, j_out):
             dc[int(i)] = (((3.0 * diffusivity) * (c[int(1)] - c[int(0)])) / (dr ** 2))
         else:
             if i < last_cell:
-                outward_gradient = (((i + 1) ** 2) * (c[int((i + 1))] - c[int(i)]))
-                inward_gradient = ((i ** 2) * (c[int(i)] - c[int((i - 1))]))
+                outward_gradient = (((i + 1) ** 2) * (c[_physika_index((i + 1))] - c[int(i)]))
+                inward_gradient = ((i ** 2) * (c[int(i)] - c[_physika_index((i - 1))]))
                 dc[int(i)] = (((3.0 * diffusivity) * (outward_gradient - inward_gradient)) / ((dr ** 2) * shell_volume_factor))
             else:
-                diffusion_in = ((((i ** 2) * diffusivity) * (c[int(i)] - c[int((i - 1))])) / dr)
+                diffusion_in = ((((i ** 2) * diffusivity) * (c[int(i)] - c[_physika_index((i - 1))])) / dr)
                 dc[int(i)] = ((3.0 * (((-((i + 1) ** 2)) * j_out) - diffusion_in)) / (dr * shell_volume_factor))
     return dc
 
@@ -123,7 +124,7 @@ def spm_solver(ε_s_p, c_rate, substeps_per_sample, Δt):
         for substep in range(int(0), int(substeps_per_sample)):
             c_n = rk4_particle(c_n, radius_n, diffusivity_n, j_n, Δt)
             c_p = rk4_particle(c_p, radius_p, diffusivity_p, j_p, Δt)
-        voltage[int((sample + 1))] = terminal_voltage(c_n, c_p, ε_s_p, current)
+        voltage[_physika_index((sample + 1))] = terminal_voltage(c_n, c_p, ε_s_p, current)
     return voltage
 
 def validation_protocol_solver(ε_s_p, Δt):
@@ -137,7 +138,7 @@ def validation_protocol_solver(ε_s_p, Δt):
     second_transition = 17
     voltage[int(0)] = terminal_voltage(c_n, c_p, ε_s_p, current)
     for sample in range(int(0), int((validation_num_samples - 1))):
-        current = validation_current_a[int((sample + 1))]
+        current = validation_current_a[_physika_index((sample + 1))]
         j_n = negative_surface_flux(current)
         j_p = positive_surface_flux(current, ε_s_p)
         if sample != first_transition:
@@ -145,7 +146,7 @@ def validation_protocol_solver(ε_s_p, Δt):
                 for substep in range(int(0), int(validation_substeps_per_sample)):
                     c_n = rk4_particle(c_n, radius_n, diffusivity_n, j_n, Δt)
                     c_p = rk4_particle(c_p, radius_p, diffusivity_p, j_p, Δt)
-        voltage[int((sample + 1))] = terminal_voltage(c_n, c_p, ε_s_p, current)
+        voltage[_physika_index((sample + 1))] = terminal_voltage(c_n, c_p, ε_s_p, current)
     return voltage
 
 def rmse(a, b):
@@ -204,7 +205,7 @@ loss_history[int(0)] = (initial_train_rmse ** 2)
 for epoch in range(int(0), int(epochs)):
     g = compute_grad(calculate_loss, ε_s_p)
     ε_s_p = (ε_s_p - (learning_rate * g))
-    loss_history[int((epoch + 1))] = calculate_loss(ε_s_p)
+    loss_history[_physika_index((epoch + 1))] = calculate_loss(ε_s_p)
     learning_rate = (learning_rate * learning_rate_decay)
 fitted_train_voltage = spm_solver(ε_s_p, train_c_rate, train_substeps_per_sample, Δt)
 fitted_train_rmse = rmse(fitted_train_voltage, dfn_train_voltage)

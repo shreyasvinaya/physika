@@ -517,6 +517,30 @@ def _has_complex(node: ASTNode) -> bool:
     return False
 
 
+def index_code(expr: str, loop_var: str | set[str] | None = None) -> str:
+    """
+    Emit a literal position directly or dispatch a dynamic selector once.
+
+    Parameters
+    ----------
+    expr : str
+        Generated Python expression.
+    loop_var : str or set of str, optional
+        Active scalar loop indices.
+
+    Returns
+    -------
+    str
+        Code for the subscript.
+    """
+    if expr == "None":
+        return expr
+    if expr.isdecimal() or expr == loop_var or (isinstance(loop_var, set)
+                                                and expr in loop_var):
+        return f"int({expr})"
+    return f"_physika_index({expr})"
+
+
 def ast_to_torch_expr(node: ASTNode,
                       indent: int = 0,
                       current_loop_var: str | set[str] | None = None,
@@ -722,7 +746,7 @@ def ast_to_torch_expr(node: ASTNode,
     elif op == "chain_index":
         obj = ast_to_torch_expr(node[1], indent, current_loop_var)
         idx = ast_to_torch_expr(node[2], indent, current_loop_var)
-        return f"{obj}[int({idx})]"
+        return f"{obj}[{index_code(idx, current_loop_var)}]"
 
     elif op == "call":
         func_name = node[1]
@@ -851,11 +875,9 @@ def ast_to_torch_expr(node: ASTNode,
         ]
         idx = ast_to_torch_expr(index_ast, indent, current_loop_var)
 
-        if func_name == "grad":
-            # grad(output, input)[i] -> compute_grad(output, input)[i]
-            return f"compute_grad({', '.join(arg_strs)})[int({idx})]"
-        else:
-            return f"{func_name}({', '.join(arg_strs)})[int({idx})]"
+        target = "compute_grad" if func_name == "grad" else func_name
+        selector = index_code(idx, current_loop_var)
+        return f"{target}({', '.join(arg_strs)})[{selector}]"
 
     elif op == "imaginary":
         # If we're inside a for-expr whose loop var is 'i', emit 'i'.

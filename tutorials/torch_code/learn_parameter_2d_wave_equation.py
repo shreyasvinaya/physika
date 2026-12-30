@@ -6,6 +6,7 @@ from physika.runtime import DEVICE
 from physika.runtime import print
 from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
+from physika.runtime import _physika_index
 
 # === Functions ===
 def get_1d_array_length(x):
@@ -43,9 +44,9 @@ def solver(c, u0, v0, Δx, Δy, Δt, nt):
         accel = wave_equation(u_curr, Δx, Δy, c)
         u_next = (((2 * u_curr) - u_prev) + ((Δt ** 2) * accel))
         u_next[:, int(0)] = 0
-        u_next[:, int((ny - 1))] = 0
+        u_next[:, _physika_index((ny - 1))] = 0
         u_next[int(0), :] = 0
-        u_next[int((nx - 1)), :] = 0
+        u_next[_physika_index((nx - 1)), :] = 0
         u_prev = u_curr
         u_curr = u_next
     return u_curr
@@ -81,7 +82,7 @@ y = linspace(0, Ly, ny)
 u0 = zero_2d_array(nx, ny)
 for i in range(int(0), int(nx)):
     for j in range(int(0), int(ny)):
-        u0[int(i), int(j)] = (torch.sin(_math_tensor(((2 * π) * x[int(i)]))) * torch.sin(_math_tensor((π * y[int(j)]))))
+        u0[_physika_index(i), _physika_index(j)] = (torch.sin(_math_tensor(((2 * π) * x[int(i)]))) * torch.sin(_math_tensor((π * y[int(j)]))))
 v0 = zero_2d_array(nx, ny)
 true_solution = solver(true_c, u0, v0, Δx, Δy, Δt, nt)
 c = torch.tensor(3.0, requires_grad=True)

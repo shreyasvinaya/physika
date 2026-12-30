@@ -6,6 +6,7 @@ from physika.runtime import DEVICE
 from physika.runtime import print
 from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
+from physika.runtime import _physika_index
 
 # === Functions ===
 def zero_1d_array(len):
@@ -33,9 +34,9 @@ def solver(α, T0, Δx, Δy, Δt, nt):
     for step in range(int(0), int(nt)):
         T = (T + (Δt * heat_equation(T, Δx, Δy, α)))
         T[:, int(0)] = 0
-        T[:, int((ny - 1))] = 0
+        T[:, _physika_index((ny - 1))] = 0
         T[int(0), :] = 0
-        T[int((nx - 1)), :] = 0
+        T[_physika_index((nx - 1)), :] = 0
     return T
 
 def calculate_loss(α):

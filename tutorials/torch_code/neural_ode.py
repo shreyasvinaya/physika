@@ -5,6 +5,7 @@ from physika.runtime import DEVICE
 
 from physika.runtime import print
 from physika.runtime import _math_tensor
+from physika.runtime import _physika_index
 
 # === Functions ===
 def zero_1d_array(len):
@@ -37,7 +38,7 @@ def odesolver(ode_func, y0, Δt, timesteps):
     state = y0
     trajectory[int(0)] = state
     for i in range(int(1), int(n_times)):
-        current_t = timesteps[int((i - 1))]
+        current_t = timesteps[_physika_index((i - 1))]
         state = rk4_step(state, current_t, Δt, ode_func)
         trajectory[int(i)] = state
     return trajectory
@@ -55,7 +56,7 @@ def generate_dataset(y0, Δt, timesteps):
     state = y0
     trajectory[int(0)] = state
     for i in range(int(1), int(n_times)):
-        current_t = timesteps[int((i - 1))]
+        current_t = timesteps[_physika_index((i - 1))]
         state = rk4_step(state, current_t, Δt, damped_oscillator)
         trajectory[int(i)] = state
     return trajectory
@@ -109,8 +110,8 @@ def rk4_step_adjoint(z, a, W1g, B1g, W2g, B2g, dt, model):
     return rk4_results
 
 def adjoint_solver(pred_traj, true_trajectory, Δt, n_steps, model):
-    z = pred_traj[int((n_steps - 1))]
-    a = (2 * (pred_traj[int((n_steps - 1))] - true_trajectory[int((n_steps - 1))]))
+    z = pred_traj[_physika_index((n_steps - 1))]
+    a = (2 * (pred_traj[_physika_index((n_steps - 1))] - true_trajectory[_physika_index((n_steps - 1))]))
     W1g = torch.zeros(int(n_neurons), int(2), device=DEVICE)
     B1g = torch.zeros(int(n_neurons), int(1), device=DEVICE)
     W2g = torch.zeros(int(2), int(n_neurons), device=DEVICE)
@@ -119,7 +120,7 @@ def adjoint_solver(pred_traj, true_trajectory, Δt, n_steps, model):
         aug_state = rk4_step_adjoint(z, a, W1g, B1g, W2g, B2g, (-Δt), model)
         z, a, W1g, B1g, W2g, B2g = aug_state
         idx = ((n_steps - 2) - i)
-        a = (a + (2 * (pred_traj[int(idx)] - true_trajectory[int(idx)])))
+        a = (a + (2 * (pred_traj[_physika_index(idx)] - true_trajectory[_physika_index(idx)])))
     results = [a, W1g, B1g, W2g, B2g]
     return results
 

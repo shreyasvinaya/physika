@@ -5,6 +5,7 @@ from physika.runtime import DEVICE
 
 from physika.runtime import print
 from physika.runtime import _math_tensor
+from physika.runtime import _physika_index
 
 # === Functions ===
 def len1d(x):
@@ -194,16 +195,16 @@ realnvp = RealNVP(W1_s, b1_s, W2_s, b2_s, W1_m, b1_m, W2_m, b2_m, n, d).to(DEVIC
 print(print(DEVICE))
 train_flat = torch.stack([torch.stack([(j * 0) for _fi_j in range(int(d)) for j in [torch.tensor(float(_fi_j), device=DEVICE)]]) for _fi_i in range(int(len_train)) for i in [torch.tensor(float(_fi_i), device=DEVICE)]])
 for i in range(int(0), int(len_train)):
-    train_flat[int(i), :] = dequantize(flatten(train_X[int(i)], 28, 28), d)
+    train_flat[_physika_index(i), :] = dequantize(flatten(train_X[int(i)], 28, 28), d)
 test_flat = torch.stack([torch.stack([(j * 0) for _fi_j in range(int(d)) for j in [torch.tensor(float(_fi_j), device=DEVICE)]]) for _fi_i in range(int(len_test)) for i in [torch.tensor(float(_fi_i), device=DEVICE)]])
 for i in range(int(0), int(len_test)):
-    test_flat[int(i), :] = dequantize(flatten(test_X[int(i)], 28, 28), d)
+    test_flat[_physika_index(i), :] = dequantize(flatten(test_X[int(i)], 28, 28), d)
 epochs = 1
 lr = 0.00015
 X = train_flat
 Y = test_flat
 losses = realnvp.train(X, epochs, lr, len_train)
-print(print(losses[int((-1))]))
+print(print(losses[_physika_index((-1))]))
 test_loss = realnvp.test(Y, len_test)
 print(print(test_loss))
 bits = realnvp.evaluate(test_loss, len_test)

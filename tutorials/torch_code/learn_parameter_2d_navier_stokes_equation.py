@@ -6,6 +6,7 @@ from physika.runtime import DEVICE
 from physika.runtime import print
 from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
+from physika.runtime import _physika_index
 
 # === Functions ===
 def zero_1d_array(len):
@@ -40,23 +41,23 @@ def laplace(f):
 
 def apply_u_bc(u):
     u[int(0), :] = 0.0
-    u[int((-1)), :] = horizontal_velocity_top
+    u[_physika_index((-1)), :] = horizontal_velocity_top
     u[:, int(0)] = 0.0
-    u[:, int((-1))] = 0.0
+    u[:, _physika_index((-1))] = 0.0
     return u
 
 def apply_v_bc(v):
     v[int(0), :] = 0.0
-    v[int((-1)), :] = 0.0
+    v[_physika_index((-1)), :] = 0.0
     v[:, int(0)] = 0.0
-    v[:, int((-1))] = 0.0
+    v[:, _physika_index((-1))] = 0.0
     return v
 
 def apply_p_bc(p):
-    p[:, int((-1))] = p[:, int((-2))]
+    p[:, _physika_index((-1))] = p[:, _physika_index((-2))]
     p[int(0), :] = p[int(1), :]
     p[:, int(0)] = p[:, int(1)]
-    p[int((-1)), :] = 0.0
+    p[_physika_index((-1)), :] = 0.0
     return p
 
 def advect_diffuse(f, u, v):
@@ -124,7 +125,7 @@ for i in range(int(0), int(n_points)):
     for j in range(int(0), int(n_points)):
         t_x = (j * element_length)
         t_y = (i * element_length)
-        f[int(i), int(j)] = ((t_x ** 2) + (t_y ** 2))
+        f[_physika_index(i), _physika_index(j)] = ((t_x ** 2) + (t_y ** 2))
 n_iterations = 5
 true_solution = solver(true_ρ)
 true_u = true_solution[int(0)]
@@ -151,5 +152,5 @@ X = zero_2d_array(n_points, n_points)
 Y = zero_2d_array(n_points, n_points)
 for i in range(int(0), int(n_points)):
     for j in range(int(0), int(n_points)):
-        X[int(i), int(j)] = (j * element_length)
-        Y[int(i), int(j)] = (i * element_length)
+        X[_physika_index(i), _physika_index(j)] = (j * element_length)
+        Y[_physika_index(i), _physika_index(j)] = (i * element_length)

@@ -5,6 +5,7 @@ from physika.runtime import DEVICE
 
 from physika.runtime import print
 from physika.runtime import _math_tensor
+from physika.runtime import _physika_index
 
 # === Functions ===
 def arange(start, end):
@@ -169,7 +170,7 @@ print(mse)
 src = torch.tensor([1, 2, 3, 4, 5], device=DEVICE)
 dst = torch.tensor([0, 0, 0, 0, 0], device=DEVICE)
 for i in range(len(src)):
-    dst[int(i)] = (src[int(i)] * src[int(i)])
+    dst[_physika_index(i)] = (src[int(i)] * src[int(i)])
 print(dst)
 start = 10
 end = 20
@@ -318,20 +319,20 @@ print(normed)
 sample_1d_array = torch.tensor([1, 2, 3], device=DEVICE)
 length_array = get_array_length(sample_1d_array)
 for i in range(int(0), int(length_array)):
-    sample_1d_array[int(i)] = (i * 2)
+    sample_1d_array[_physika_index(i)] = (i * 2)
 print(sample_1d_array)
 sample_2d_array = torch.tensor([[1, 1], [1, 1]], device=DEVICE)
 rows = get_2d_array_num_rows(sample_2d_array)
 cols = get_array_length(sample_2d_array[int(0)])
 for i in range(int(0), int(rows)):
     for j in range(int(0), int(cols)):
-        sample_2d_array[int(i), int(j)] = (j * 2)
+        sample_2d_array[_physika_index(i), _physika_index(j)] = (j * 2)
 print(sample_2d_array)
 sample_3d_array = torch.tensor([[[1, 2], [1, 2]], [[1, 2], [1, 2]]], device=DEVICE)
 for i in range(int(0), int(2)):
     for j in range(int(0), int(2)):
         for k in range(int(0), int(2)):
-            sample_3d_array[int(i), int(j), int(k)] = ((j * 2) + k)
+            sample_3d_array[_physika_index(i), _physika_index(j), _physika_index(k)] = ((j * 2) + k)
 print(sample_3d_array)
 arr1d = torch.tensor([1, 2, 3], device=DEVICE)
 print(manipulate_1d_array(arr1d))

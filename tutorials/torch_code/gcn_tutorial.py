@@ -5,6 +5,7 @@ from physika.runtime import DEVICE
 
 from physika.runtime import print
 from physika.runtime import _math_tensor
+from physika.runtime import _physika_index
 
 # === Functions ===
 def get_1d_array_length(x):
@@ -73,7 +74,7 @@ def masked_graph_sum_pool(H, sz):
     for i in range(int(0), int(sz)):
         row = H[int(i)]
         for j in range(int(0), int(cols)):
-            result[int(j)] += row[int(j)]
+            result[int(j)] += row[_physika_index(j)]
     return result
 
 def mse(pred, target):

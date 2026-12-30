@@ -10,6 +10,28 @@ import builtins
 DEVICE = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 
+def _physika_index(value: Any) -> Any:
+    """
+    Keep tensor selectors intact and convert scalar positions to integers.
+
+    Parameters
+    ----------
+    value : object
+        A scalar position, tensor selector or new axis.
+
+    Returns
+    -------
+    int or torch.Tensor or None
+        A PyTorch index preserving the rank of singleton and empty vectors.
+    """
+    if value is None:
+        return None
+    if isinstance(value, torch.Tensor) and (value.ndim
+                                            or value.dtype == torch.bool):
+        return value
+    return int(value)
+
+
 def _math_tensor(value: Any) -> torch.Tensor:
     """
     Preserve tensor gradients and complex values in unary math calls.

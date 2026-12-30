@@ -5,6 +5,7 @@ from physika.runtime import DEVICE
 
 from physika.runtime import print
 from physika.runtime import _math_tensor
+from physika.runtime import _physika_index
 
 # === Functions ===
 def zero_1d(n):
@@ -177,7 +178,7 @@ def mse(pred, target):
     return result
 
 def moi_tensor(points, masses, center_idx):
-    cx, cy, cz = points[int(center_idx), :]
+    cx, cy, cz = points[_physika_index(center_idx), :]
     x = (points[:, int(0)] - cx)
     y = (points[:, int(1)] - cy)
     z = (points[:, int(2)] - cz)
@@ -273,10 +274,10 @@ class MOIModel(nn.Module):
         this = self
         points = random_points(num_points, max_coord)
         masses = random_masses(num_points, min_mass, max_mass)
-        masses[int(center_idx)] = 0.0
+        masses[_physika_index(center_idx)] = 0.0
         target = moi_tensor(points, masses, center_idx)
         pred_full = self(points, masses, centers, gamma)
-        pred = pred_full[int(center_idx)]
+        pred = pred_full[_physika_index(center_idx)]
         result = mse(pred, target)
         return result
 
@@ -357,14 +358,14 @@ avg_mse_loss = moi_object.evaluate()
 print(print(avg_mse_loss))
 test_points = random_points(num_points, max_coord)
 test_masses = random_masses(num_points, min_mass, max_mass)
-test_masses[int(center_idx)] = 0.0
+test_masses[_physika_index(center_idx)] = 0.0
 rotation_angle = 0.9
 Rmat = rotation_matrix_z(rotation_angle)
 rotated_points = rotate_points(test_points, Rmat)
 pred_orig_full = moi_object(test_points, test_masses, centers, gamma)
-pred_orig = pred_orig_full[int(center_idx)]
+pred_orig = pred_orig_full[_physika_index(center_idx)]
 pred_rot_full = moi_object(rotated_points, test_masses, centers, gamma)
-pred_rot = pred_rot_full[int(center_idx)]
+pred_rot = pred_rot_full[_physika_index(center_idx)]
 expected_rot = rotate_matrix(pred_orig, Rmat)
 diff = max_abs_diff(pred_rot, expected_rot)
 print(print(diff))

@@ -6,6 +6,7 @@ from physika.runtime import DEVICE
 from physika.runtime import print
 from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
+from physika.runtime import _physika_index
 
 # === Functions ===
 def f_x(x):
@@ -78,16 +79,16 @@ def gaussian_solve(A, b):
     for i in range(int(0), int(a_row)):
         for c in range(int(0), int(a_col)):
             aug[int(i), int(c)] = A[int(i), int(c)]
-        aug[int(i), int(a_col)] = b[int(i)]
+        aug[int(i), _physika_index(a_col)] = b[int(i)]
     for i in range(int(0), int(a_row)):
         max_row = i
         for k in range(int((i + 1)), int(a_row)):
-            if torch.abs(_math_tensor(aug[int(k), int(i)])) > torch.abs(_math_tensor(aug[int(max_row), int(i)])):
+            if torch.abs(_math_tensor(aug[int(k), int(i)])) > torch.abs(_math_tensor(aug[_physika_index(max_row), int(i)])):
                 max_row = k
         pivot_row = zero_1d_array(new_col)
         displaced_row = zero_1d_array(new_col)
         for c in range(int(0), int(new_col)):
-            pivot_row[int(c)] = aug[int(max_row), int(c)]
+            pivot_row[int(c)] = aug[_physika_index(max_row), int(c)]
             displaced_row[int(c)] = aug[int(i), int(c)]
         aug_next = zero_2d_array(a_row, new_col)
         for row_idx in range(int(0), int(a_row)):
@@ -113,10 +114,10 @@ def gaussian_solve(A, b):
     x = zero_1d_array(a_col)
     for i in range(int(0), int(a_col)):
         idx = ((a_col - 1) - i)
-        total = aug[int(idx), int(a_col)]
+        total = aug[_physika_index(idx), _physika_index(a_col)]
         for j in range(int((idx + 1)), int(a_row)):
-            total = (total - (aug[int(idx), int(j)] * x[int(j)]))
-        solved_val = (total / aug[int(idx), int(idx)])
+            total = (total - (aug[_physika_index(idx), int(j)] * x[int(j)]))
+        solved_val = (total / aug[_physika_index(idx), _physika_index(idx)])
         x_next = zero_1d_array(a_col)
         for c in range(int(0), int(a_col)):
             if c == idx:
@@ -149,7 +150,7 @@ print(class_value)
 v = torch.tensor([[1.0], [2.0], [3.0]], device=DEVICE)
 for i in range(int(0), int(3)):
     if v[int(i), int(0)] > 2:
-        v[int(i), int(0)] = (v[int(i), int(0)] * 2)
+        v[_physika_index(i), int(0)] = (v[int(i), int(0)] * 2)
 print(v)
 grad_f_x = compute_grad(f_x, v[int(2), int(0)])
 print(grad_f_x)

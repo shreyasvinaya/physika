@@ -17,6 +17,7 @@ print_separator: bool = False
 
 # PARSER
 precedence = (
+    ("right", "EQUALS"),
     ("left", "PLUS", "MINUS"),
     ("left", "TIMES", "DIVIDE", "MOD"),
     ("left", "MATMUL"),
@@ -24,7 +25,6 @@ precedence = (
     (
         "left", "LBRACKET", "DOT"
     ),  # parse [ before doing arithmetic operations for multiple iter indexing
-    ("right", "EQUALS"),
 )
 
 start = "program"

@@ -6,6 +6,7 @@ from physika.runtime import DEVICE
 from physika.runtime import print
 from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
+from physika.runtime import _physika_index
 
 # === Functions ===
 def zero_1d_array(len):
@@ -48,7 +49,7 @@ def append_row(x, row):
         for j in range(int(0), int(cols)):
             new_array[int(i), int(j)] = x[int(i), int(j)]
     for j in range(int(0), int(cols)):
-        new_array[int(rows), int(j)] = row[int(j)]
+        new_array[_physika_index(rows), int(j)] = row[int(j)]
     return new_array
 
 def schrodinger_rhs(ψ, V, Δx, ℏ, mass):

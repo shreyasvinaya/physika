@@ -6,6 +6,7 @@ from physika.runtime import DEVICE
 from physika.runtime import print
 from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
+from physika.runtime import _physika_index
 
 # === Functions ===
 def one_hot(numbers, table):
@@ -36,7 +37,7 @@ def neighbor_search(positions, cutoff):
             distance = torch.sqrt(_math_tensor(torch.sum(_math_tensor((vector * vector)))))
             if distance > 0.0:
                 if distance < cutoff:
-                    edge_index[:, int(edge)] = torch.stack([torch.as_tensor(sender), torch.as_tensor(receiver)])
+                    edge_index[:, _physika_index(edge)] = torch.stack([torch.as_tensor(sender), torch.as_tensor(receiver)])
                     edge = edge + 1
     return edge_index
 
@@ -48,7 +49,7 @@ def edge_vectors(positions, edge_index):
     vectors = torch.zeros(int(num_edges), int(3), device=DEVICE)
     for edge in range(int(0), int(num_edges)):
         sender, receiver = edge_index[:, int(edge)]
-        vectors[int(edge)] = (positions[int(receiver)] - positions[int(sender)])
+        vectors[int(edge)] = (positions[_physika_index(receiver)] - positions[_physika_index(sender)])
     return vectors
 
 def edge_lengths(vectors):
@@ -125,15 +126,15 @@ def conv_tp(node_feats_up, edge_attrs, tp_weights, edge_index):
     mji = torch.zeros(int(num_edges), int(num_channels), int(16), device=DEVICE)
     for edge in range(int(0), int(num_edges)):
         sender, receiver = edge_index[:, int(edge)]
-        h = node_feats_up[int(sender)]
+        h = node_feats_up[_physika_index(sender)]
         s0, s1, s2, s3 = (h * tp_weights[int(edge), int(0):int(128)]), (h * tp_weights[int(edge), int(128):int(256)]), (h * tp_weights[int(edge), int(256):int(384)]), (h * tp_weights[int(edge), int(384):int(512)])
         mji[int(edge), :, int(0)] = (s0 * edge_attrs[int(edge), int(0)])
         for m in range(int(0), int(3)):
-            mji[int(edge), :, int((1 + m))] = (s1 * edge_attrs[int(edge), int((1 + m))])
+            mji[int(edge), :, _physika_index((1 + m))] = (s1 * edge_attrs[int(edge), _physika_index((1 + m))])
         for m in range(int(0), int(5)):
-            mji[int(edge), :, int((4 + m))] = (s2 * edge_attrs[int(edge), int((4 + m))])
+            mji[int(edge), :, _physika_index((4 + m))] = (s2 * edge_attrs[int(edge), _physika_index((4 + m))])
         for m in range(int(0), int(7)):
-            mji[int(edge), :, int((9 + m))] = (s3 * edge_attrs[int(edge), int((9 + m))])
+            mji[int(edge), :, _physika_index((9 + m))] = (s3 * edge_attrs[int(edge), _physika_index((9 + m))])
     return mji
 
 def neighbor_sum(mji, edge_index, num_atoms):
@@ -141,7 +142,7 @@ def neighbor_sum(mji, edge_index, num_atoms):
     message = torch.zeros(int(num_atoms), int(num_channels), int(16), device=DEVICE)
     for edge in range(int(0), int(num_edges)):
         sender, receiver = edge_index[:, int(edge)]
-        message[int(receiver)] = (message[int(receiver)] + mji[int(edge)])
+        message[_physika_index(receiver)] = (message[_physika_index(receiver)] + mji[int(edge)])
     return message
 
 def linear(message, w0, w1, w2, w3):
@@ -239,7 +240,7 @@ def neighbor_sum_second(mji, edge_index, num_atoms):
     message = torch.zeros(int(num_atoms), int(num_channels), int(40), device=DEVICE)
     for edge in range(int(0), int(num_edges)):
         sender, receiver = edge_index[:, int(edge)]
-        message[int(receiver)] = (message[int(receiver)] + mji[int(edge)])
+        message[_physika_index(receiver)] = (message[_physika_index(receiver)] + mji[int(edge)])
     return message
 
 def conv_tp_second(up, up_vecs, edge_attrs, tp_weights, edge_index):
@@ -250,7 +251,7 @@ def conv_tp_second(up, up_vecs, edge_attrs, tp_weights, edge_index):
         y1 = torch.zeros(int(3), int(1), device=DEVICE)
         y2 = torch.zeros(int(5), int(1), device=DEVICE)
         y3 = torch.zeros(int(7), int(1), device=DEVICE)
-        s, v = up[int(sender)], up_vecs[int(sender)]
+        s, v = up[_physika_index(sender)], up_vecs[_physika_index(sender)]
         y1[:, int(0)] = edge_attrs[int(edge), int(1):int(4)]
         y2[:, int(0)] = edge_attrs[int(edge), int(4):int(9)]
         y3[:, int(0)] = edge_attrs[int(edge), int(9):int(16)]
@@ -259,19 +260,19 @@ def conv_tp_second(up, up_vecs, edge_attrs, tp_weights, edge_index):
         mji[int(edge), :, int(1)] = ((tp_weights[int(edge), int(128):int(256)] * d[:, int(0)]) / torch.sqrt(_math_tensor(3.0)))
         for m in range(int(0), int(3)):
             a = (v @ (cg_121[:, :, int(m)] @ y2))
-            mji[int(edge), :, int((2 + m))] = ((tp_weights[int(edge), int(256):int(384)] * s) * y1[int(m), int(0)])
-            mji[int(edge), :, int((5 + m))] = ((tp_weights[int(edge), int(384):int(512)] * v[:, int(m)]) * edge_attrs[int(edge), int(0)])
-            mji[int(edge), :, int((8 + m))] = ((tp_weights[int(edge), int(512):int(640)] * torch.sqrt(_math_tensor(3.0))) * a[:, int(0)])
+            mji[int(edge), :, _physika_index((2 + m))] = ((tp_weights[int(edge), int(256):int(384)] * s) * y1[int(m), int(0)])
+            mji[int(edge), :, _physika_index((5 + m))] = ((tp_weights[int(edge), int(384):int(512)] * v[:, int(m)]) * edge_attrs[int(edge), int(0)])
+            mji[int(edge), :, _physika_index((8 + m))] = ((tp_weights[int(edge), int(512):int(640)] * torch.sqrt(_math_tensor(3.0))) * a[:, int(0)])
         for m in range(int(0), int(5)):
             b = (v @ (cg_112[:, :, int(m)] @ y1))
             c = (v @ (cg_132[:, :, int(m)] @ y3))
-            mji[int(edge), :, int((11 + m))] = ((tp_weights[int(edge), int(640):int(768)] * s) * y2[int(m), int(0)])
-            mji[int(edge), :, int((16 + m))] = ((tp_weights[int(edge), int(768):int(896)] * torch.sqrt(_math_tensor(5.0))) * b[:, int(0)])
-            mji[int(edge), :, int((21 + m))] = ((tp_weights[int(edge), int(896):int(1024)] * torch.sqrt(_math_tensor(5.0))) * c[:, int(0)])
+            mji[int(edge), :, _physika_index((11 + m))] = ((tp_weights[int(edge), int(640):int(768)] * s) * y2[int(m), int(0)])
+            mji[int(edge), :, _physika_index((16 + m))] = ((tp_weights[int(edge), int(768):int(896)] * torch.sqrt(_math_tensor(5.0))) * b[:, int(0)])
+            mji[int(edge), :, _physika_index((21 + m))] = ((tp_weights[int(edge), int(896):int(1024)] * torch.sqrt(_math_tensor(5.0))) * c[:, int(0)])
         for m in range(int(0), int(7)):
             d3 = (v @ (cg_123[:, :, int(m)] @ y2))
-            mji[int(edge), :, int((26 + m))] = ((tp_weights[int(edge), int(1024):int(1152)] * s) * y3[int(m), int(0)])
-            mji[int(edge), :, int((33 + m))] = ((tp_weights[int(edge), int(1152):int(1280)] * torch.sqrt(_math_tensor(7.0))) * d3[:, int(0)])
+            mji[int(edge), :, _physika_index((26 + m))] = ((tp_weights[int(edge), int(1024):int(1152)] * s) * y3[int(m), int(0)])
+            mji[int(edge), :, _physika_index((33 + m))] = ((tp_weights[int(edge), int(1152):int(1280)] * torch.sqrt(_math_tensor(7.0))) * d3[:, int(0)])
     return mji
 
 def linear_second(message, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9):

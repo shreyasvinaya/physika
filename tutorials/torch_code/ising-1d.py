@@ -5,6 +5,7 @@ from physika.runtime import DEVICE
 
 from physika.runtime import print
 from physika.runtime import _math_tensor
+from physika.runtime import _physika_index
 
 # === Functions ===
 def tanh(z):
@@ -15,8 +16,8 @@ def tanh(z):
 
 def H(J, h, spins, n):
     n = (n - 1)
-    nn_bulk = torch.stack([(spins[int(i)] * spins[int((i + 1))]) for _fi_i in range(int(n)) for i in [torch.tensor(float(_fi_i), device=DEVICE)]])
-    nn_sum = (torch.sum(_math_tensor(nn_bulk)) + (spins[int(n)] * spins[int(0)]))
+    nn_bulk = torch.stack([(spins[int(i)] * spins[_physika_index((i + 1))]) for _fi_i in range(int(n)) for i in [torch.tensor(float(_fi_i), device=DEVICE)]])
+    nn_sum = (torch.sum(_math_tensor(nn_bulk)) + (spins[_physika_index(n)] * spins[int(0)]))
     field_sum = torch.sum(_math_tensor(spins))
     return (((-J) * nn_sum) - (h * field_sum))
 
