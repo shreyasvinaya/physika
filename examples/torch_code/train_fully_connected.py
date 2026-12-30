@@ -27,7 +27,7 @@ def zero_2d_array(rows, cols):
     return results
 
 def get_3d_array_depth(x):
-    depth = get_1d_array_length(X)
+    depth = x.shape[int(0)]
     return depth
 
 def sigma(x):

@@ -18,6 +18,7 @@ from physika.utils.ast_utils import (
     TypeTag,
     _has_complex,
     ast_to_torch_expr,
+    ast_uses_func,
     condition_to_expr,
     emit_body_stmts,
     emit_for_stmts,
@@ -57,6 +58,13 @@ def parse_source(source: str, source_path=None):
         program_ast = resolve_imports(program_ast, source_path)
 
     return program_ast, symbol_table
+
+
+def test_function_lookup_in_unified_ast() -> None:
+    program, symbols = parse_source("def f(x: ℝ): ℝ:\n    return sin(x)\n")
+    tree = build_unified_ast(program, symbols)
+    assert ast_uses_func(tree, "sin")
+    assert not ast_uses_func(tree, "cos")
 
 
 def load_expected_ast(stem: str) -> dict:
