@@ -17,7 +17,7 @@ print_separator: bool = False
 # PARSER
 precedence = (
     ("left", "PLUS", "MINUS"),
-    ("left", "TIMES", "DIVIDE"),
+    ("left", "TIMES", "DIVIDE", "MOD"),
     ("left", "MATMUL"),
     ("right", "POWER"),
     (
@@ -76,7 +76,10 @@ def p_type_tangent(p):
 
 def p_type_tensor(p):
     """type_spec : TYPE LBRACKET dimension_list RBRACKET"""
-    p[0] = ("tensor", p[3])
+    if p[1] in ("ℂ", "C"):
+        p[0] = ("tensor", p[3], "ℂ")
+    else:
+        p[0] = ("tensor", p[3])
 
 
 def p_type_with_unit(p):
@@ -300,8 +303,12 @@ def p_import_list_multiple(p):
 
 # Statements
 def p_statement_function(p):
-    """statement : DEF ID LPAREN params RPAREN COLON type_spec COLON NEWLINE INDENT RETURN func_expr NEWLINE DEDENT"""  # noqa: E501
-    name, params, return_type, body = p[2], p[4], p[7], p[12]
+    """statement : DEF ID LPAREN params RPAREN COLON type_spec COLON NEWLINE INDENT RETURN func_expr NEWLINE DEDENT
+       statement : DEF ID LPAREN params RPAREN COLON type_spec COLON NEWLINE INDENT func_expr NEWLINE DEDENT"""  # noqa: E501
+    if len(p) == 15:
+        name, params, return_type, body = p[2], p[4], p[7], p[12]
+    else:
+        name, params, return_type, body = p[2], p[4], p[7], p[11]
 
     func_def = {
         "params": params,
@@ -316,16 +323,18 @@ def p_statement_function(p):
 
 
 def p_statement_function_with_body(p):
-    """statement : DEF ID LPAREN params RPAREN COLON type_spec COLON NEWLINE INDENT func_body_stmts RETURN func_expr NEWLINE DEDENT"""  # noqa: E501
+    """statement : DEF ID LPAREN params RPAREN COLON type_spec COLON NEWLINE INDENT func_body_stmts RETURN func_expr NEWLINE DEDENT
+       statement : DEF ID LPAREN params RPAREN COLON type_spec COLON NEWLINE INDENT func_body_stmts func_expr NEWLINE DEDENT"""  # noqa: E501
     # def funcname(params): return_type:
     #     stmt1
     #     stmt2
     #     return expr
-    name = p[2]
-    params = p[4]
-    return_type = p[7]
-    body_stmts = p[11]
-    final_expr = p[13]
+    if len(p) == 16:
+        name, params, return_type, body_stmts, final_expr = p[2], p[4], p[
+            7], p[11], p[13]
+    else:
+        name, params, return_type, body_stmts, final_expr = p[2], p[4], p[
+            7], p[11], p[12]
 
     func_def = {
         "params": params,
@@ -1206,6 +1215,7 @@ def p_func_term_times(p):
     """func_term : func_term TIMES func_power
                  | func_term DIVIDE func_power
                  | func_term INTDIV func_power
+                 | func_term MOD func_power
                  | func_term MATMUL func_power"""
     if p[2] == "*":
         p[0] = ("mul", p[1], p[3])
@@ -1213,6 +1223,8 @@ def p_func_term_times(p):
         p[0] = ("div", p[1], p[3])
     elif p[2] == "//":
         p[0] = ("intdiv", p[1], p[3])
+    elif p[2] == "%":
+        p[0] = ("mod", p[1], p[3])
     else:  # @
         p[0] = ("matmul", p[1], p[3])
 
@@ -1374,28 +1386,49 @@ def p_expr_term(p):
 
 
 def p_term_binop(p):
-    """term : term TIMES factor
-            | term DIVIDE factor
-            | term MATMUL factor
-            | term POWER factor"""
-    # Binary operations using ``*``, ``/``, ``@`` and ``**`` symbols, all
-    # left-associative at the same precedence level.
+    """term : term TIMES power
+            | term DIVIDE power
+            | term MOD power
+            | term MATMUL power"""
+    # Binary operations using ``*``, ``/``, ``%``, ``@`` symbols,
+    # all left-associative at the same precedence level.
     # Example:
     #   a * b / c   ->   (a * b) / c
+    #   a % b * c   ->   (a % b) * c
     # Parameters:
     #   p[1] - left term
-    #   p[2] - operator token ("*", "/", "@" or "**")
+    #   p[2] - operator token ("*", "/", "%", "@")
     #   p[3] - right factor
     # Returns:
-    #   ("mul" | "div" | "matmul" | "pow", left, right)
+    #   ("mul" | "div" | "mod" | "matmul" , left, right)
     if p[2] == "*":
         p[0] = ("mul", p[1], p[3])
     elif p[2] == "/":
         p[0] = ("div", p[1], p[3])
-    elif p[2] == "**":
-        p[0] = ("pow", p[1], p[3])
+    elif p[2] == "%":
+        p[0] = ("mod", p[1], p[3])
     else:  # @
         p[0] = ("matmul", p[1], p[3])
+
+
+def p_term_power(p):
+    """term : power"""
+    p[0] = p[1]
+
+
+def p_power_pow(p):
+    """power : factor POWER power"""
+    p[0] = ("pow", p[1], p[3])
+
+
+def p_power_neg(p):
+    """power : MINUS power"""
+    p[0] = ("neg", p[2])
+
+
+def p_power_factor(p):
+    """power : factor"""
+    p[0] = p[1]
 
 
 # Factors
@@ -1411,6 +1444,21 @@ def p_factor_nabla_call(p):
     # AST node for ``grad`` function call
     args = p[3]
     p[0] = ("call", "grad", args)
+
+
+def p_factor_summation_call(p):
+    """factor      : SUMMATION LPAREN args RPAREN
+       func_factor : SUMMATION LPAREN func_args RPAREN"""
+    # AST node for ``sum`` function call
+    args = p[3]
+    p[0] = ("call", "sum", args)
+
+
+def p_factor_abs(p):
+    """factor      : PIPE expr PIPE
+       func_factor : PIPE func_expr PIPE"""
+    # AST node for ``abs`` function call
+    p[0] = ("call", "abs", [p[2]])
 
 
 def p_factor_call(p):
@@ -1541,6 +1589,98 @@ def p_error(p):
         raise SyntaxError(f"Syntax error at '{p.value}'")
     else:
         raise SyntaxError("Syntax error at EOF")
+
+
+def p_solve_conds(p):
+    """solve_conds : condition
+                   | solve_conds COMMA condition"""
+    # Comma-separated list of `lhs == rhs` equations in a `solve … where …`
+    # block.
+    if len(p) == 2:
+        p[0] = [p[1]]
+    else:
+        p[0] = p[1] + [p[3]]
+
+
+def p_solve_local(p):
+    """solve_local : ID COLON type_spec EQUALS func_expr NEWLINE
+                   | NEWLINE"""
+    # local constant declaration inside a `solve … where:` block
+    p[0] = None if len(p) == 2 else ("solve_local", p[1], p[3], p[5])
+
+
+def p_solve_locals(p):
+    """solve_locals :
+                    | solve_locals solve_local"""
+    # multiple local constants, extending from aove
+    if len(p) == 1:
+        p[0] = []
+    else:
+        p[0] = p[1] + ([p[2]] if p[2] is not None else [])
+
+
+def p_solve_block_conds(p):
+    """solve_block_conds : condition NEWLINE
+                         | solve_block_conds condition NEWLINE
+                         | solve_block_conds NEWLINE"""
+    # One or more newline separated `lhs == rhs` equations.
+    if p.slice[1].type == "solve_block_conds":
+        p[0] = p[1] if len(p) == 3 else p[1] + [p[2]]
+    else:
+        p[0] = [p[1]]
+
+
+def p_solve_block(p):
+    """solve_block : solve_locals solve_block_conds"""
+    # `solve_locals` in the block's local constants foprm
+    eqs = p[2]
+    p[0] = ("solve_block", p[1], eqs[0] if len(eqs) == 1 else eqs, None)
+
+
+def p_solve_block_labeled(p):
+    """solve_block_labeled : solve_locals ID COLON condition NEWLINE"""
+    # `F : <equation>`
+    # trailing equation carries the quantity's name
+    # the dimension comes from the `where F : ℝ ← [unit] :` header.
+    p[0] = ("solve_block", p[1], p[4], None)
+
+
+def p_statement_solve(p):
+    """statement : SOLVE id_list COLON type_spec WHERE solve_conds NEWLINE
+                 | SOLVE id_list COLON type_spec EQUALS expr WHERE condition NEWLINE
+                 | SOLVE id_list COLON type_spec WHERE COLON NEWLINE INDENT solve_block DEDENT
+                 | SOLVE id_list COLON type_spec WHERE LBRACKET unit_list RBRACKET COLON NEWLINE INDENT solve_block DEDENT
+                 | SOLVE id_list COLON type_spec WHERE ID COLON type_spec COLON NEWLINE INDENT solve_block_labeled DEDENT
+    """  # noqa: E501
+    # Solves equations for the unknowns, checked by the CIC kernel.
+    # Example:
+    #   solve x, y : ℤ where x + y == 10, x - y == 4
+    #   solve x : ℤ = 4 where x*x == x + 12
+    #   solve a : ℝ ← [m] where [kg, m, s**-2]:
+    #       k : ℝ = 2.0
+    #       k * a == 1
+    # Returns:
+    #   ("solve_decl", vars, type, [candidate] | None, [cond_eq], line), or
+    #   ("solve_block", locals, cond_eq, unit | None) in place of [cond_eq]
+    marker = p.slice[5].type  # token right after `type_spec`
+    if marker == "EQUALS":  # verify form
+        p[0] = ("solve_decl", p[2], p[4], [p[6]], [p[8]], p.lineno(1))
+        return
+    after_where = p.slice[6].type  # token after `WHERE`
+    if after_where == "COLON":  # solve block
+        p[0] = ("solve_decl", p[2], p[4], None, p[9], p.lineno(1))
+    elif after_where == "LBRACKET":  # unitrs prestent
+        blk = p[12]
+        p[0] = ("solve_decl", p[2], p[4], None, ("solve_block", blk[1], blk[2],
+                                                 p[7]), p.lineno(1))
+    elif after_where == "ID" and p.slice[7].type == "COLON":
+        blk, hdr = p[12], p[8]
+        unit_ast = (hdr[2] if isinstance(hdr, tuple) and hdr
+                    and hdr[0] == "unit_typed" else None)
+        p[0] = ("solve_decl", p[2], p[4], None, ("solve_block", blk[1], blk[2],
+                                                 unit_ast), p.lineno(1))
+    else:  # just one where:
+        p[0] = ("solve_decl", p[2], p[4], None, p[6], p.lineno(1))
 
 
 # Symbolic types

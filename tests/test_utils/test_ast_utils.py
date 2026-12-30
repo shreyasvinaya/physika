@@ -27,7 +27,11 @@ from physika.utils.ast_utils import (
     _infer_range,
     _lhs_var_name,
     generate_statement,
+    dim_var_preamble,
+    introduced_dims,
 )
+
+from tests.conftest import run_phyk
 
 VALID_TAGS = set(
     get_args(ExprTag) + get_args(StmtTag) + get_args(BodyStmtTag) +
@@ -386,6 +390,54 @@ class TestEmitBodyStmts:
             lines = _run_emit_body([stmt], indent_level=i)
             assert lines == [f"{' ' * (4 * i)}a, b = p"]
             assert lines[0].startswith(" " * (4 * i))
+
+    def test_dim_var_preamble_binds_dims_used_as_values(self):
+        """
+        Checks that dim vars a body reads as values (``for i : ℕ(m)``) are
+        bound from parameter or field shapes, except parameters and the
+        body's own locals.
+        """
+        W = ("tensor", [("m", "invariant"), ("n", "invariant")])
+        body = ("for_expr", "i", ("var", "m"), ("var", "n"))
+        assert dim_var_preamble([], body, [("self.W", W)], set(),
+                                "        ") == [
+                                    "        m = int(self.W.shape[0])",
+                                    "        n = int(self.W.shape[1])"
+                                ]
+        assert dim_var_preamble([], body, [("W", W)], {"m"},
+                                "    ") == ["    n = int(W.shape[1])"]
+        local_n = [("body_decl", "n", "ℝ", ("num", 2.0))]
+        assert dim_var_preamble(local_n, body, [("W", W)], set(),
+                                "    ") == ["    m = int(W.shape[0])"]
+
+    def test_declaration_binds_introduced_dims(self):
+        """
+        Checks a declaration introducing a dim (``states: ℝ[2, m]``) is
+        followed by its ``dim_lets`` line, and which dims are introduced.
+        """
+        decl_type = ("tensor", [(2, "invariant"), ("m", "invariant")])
+        decl = ("body_decl", "states", decl_type, ("call", "solver", [("var",
+                                                                       "θ")]))
+        lines = []
+        emit_body_stmts([decl],
+                        1,
+                        lines, [],
+                        set(),
+                        ast_to_torch_expr,
+                        dim_lets={"states": ["m = (k + 1)"]})
+        assert lines == ["    states = solver(θ)", "    m = (k + 1)"]
+        # a parameter's dim is not introduced
+        func_def = {
+            "params": [("x", ("tensor", [("m", "invariant")]))],
+            "statements": [decl]
+        }
+        assert introduced_dims(func_def) == {}
+        assert introduced_dims({
+            "params": [],
+            "statements": [decl]
+        }) == {
+            "states": ["m"]
+        }
 
 
 class TestEmitBodyIfElseStmts:
@@ -946,3 +998,50 @@ class TestGenerateStatement:
                                                         ("complex", 2j),
                                                         ("complex", 3j)]), 1),
             set()) == 't = torch.tensor([1j, 2j, 3j], dtype=torch.complex64)'
+
+    def test_solve_decl_statement(self):
+        """
+        A ``solve_decl`` emits an assignment for each solved unknown in
+        ``solve_bindings`` and nothing otherwise.
+        """
+        node = ("solve_decl", ["x", "y"], "ℝ", None, [], 1)
+        assert generate_statement(node, set()) is None
+        assert generate_statement(node,
+                                  set(),
+                                  solve_bindings={
+                                      "x": ("div", ("var", "F"), ("var", "k"))
+                                  }) == "x = (F / k)"
+        assert generate_statement(node,
+                                  set(),
+                                  solve_bindings={
+                                      "x": ("num", 7),
+                                      "y": ("num", 3)
+                                  }) == "x = 7\ny = 3"
+        assert generate_statement(node,
+                                  set(),
+                                  solve_bindings={"z": ("num", 1)}) is None
+
+
+class TestImplicitReturn:
+    """
+    Tests for `p_statement_function` and `p_statement_function_with_body`
+    parser rules.
+    """
+
+    def test_p_statement_function(self):
+        # Test for `p_statement_function`
+        src = ("def square(x: ℝ): ℝ:\n"
+               "    x**2\n"
+               "square_results: ℝ = square(2.0)")
+        ns = run_phyk(src)
+        assert ns["square_results"] == 4.0
+
+    def test_p_statement_function_with_body(self):
+        # Test for `p_statement_function_with_body`
+        src = ("def kinetic_energy(mass: ℝ, velocity: ℝ): ℝ:\n"
+               "    speed: ℝ = velocity ** 2\n"
+               "    energy: ℝ = 0.5 * mass * speed\n"
+               "    energy\n"
+               "kinetic_energy_results: ℝ = kinetic_energy(1.0, 1.0)")
+        ns = run_phyk(src)
+        assert ns["kinetic_energy_results"] == 0.5

@@ -1,4 +1,7 @@
 import ply.lex as lex
+from ply.lex import TOKEN
+from physika.utils.lexer_utils import mangle_identifier
+from string import ascii_lowercase, digits
 
 tokens = ("ID", "NUMBER", "COMPLEX", "TYPE", "STRING", "PLUS", "MINUS",
           "TIMES", "DIVIDE", "INTDIV", "MATMUL", "POWER", "EQUALS", "EQEQ",
@@ -6,7 +9,8 @@ tokens = ("ID", "NUMBER", "COMPLEX", "TYPE", "STRING", "PLUS", "MINUS",
           "LARROW", "LPAREN", "RPAREN", "LBRACKET", "RBRACKET", "NEWLINE",
           "INDENT", "DEDENT", "DEF", "RETURN", "FOR", "IF", "ELSE", "CLASS",
           "LAMBDA", "TANGENT", "IMAGINARY", "SYMBOL", "FUNCTION", "EQUATION",
-          "WALRUS", "FROM", "IMPORT", "NABLA")
+          "WALRUS", "FROM", "IMPORT", "NABLA", "SOLVE", "WHERE", "SUPERSCRIPT",
+          "MOD", "SUMMATION", "PIPE")
 
 reserved = {
     "def": "DEF",
@@ -19,17 +23,36 @@ reserved = {
     "Function": "FUNCTION",
     "Equation": "EQUATION",
     "from": "FROM",
-    "import": "IMPORT"
+    "import": "IMPORT",
+    "solve": "SOLVE",
+    "where": "WHERE",
 }
 
-t_POWER = r"\*\*"
+
+def t_POWER(t):
+    r"\*\*"
+    # a FUNCTION rule (not the plain string it used to be) so it's tried
+    # before t_TIMES.
+    return t
+
+
 t_PLUSEQ = r"\+="
 t_ARROW = r"→|->"
 t_LARROW = r"←"  # unit annotation:  x : ℝ ← [kg, m, s**-2] = expr
 t_PLUS = r"\+"
 t_MINUS = r"-"
-t_TIMES = r"\*"
+
+
+def t_TIMES(t):
+    r"\*|⋅"
+    # ⋅ (U+22C5) is unicode notation for ordinary `*`
+    # for example, 5 ⋅ 5
+    t.value = "*"
+    return t
+
+
 t_INTDIV = r"//"  # must come before t_DIVIDE so // matches before /
+t_MOD = r"\%"
 t_DIVIDE = r"/"
 t_MATMUL = r"@"
 # Comparison operators:
@@ -45,6 +68,8 @@ t_WALRUS = r':='
 t_COLON = r":"
 t_COMMA = r","
 t_NABLA = r"∇"
+t_SUMMATION = r"∑"
+t_PIPE = r"\|"
 
 
 def t_LAMBDA(t):
@@ -110,6 +135,20 @@ def t_NUMBER(t):
     return t
 
 
+_SUP_OTHERS = "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁽⁾˙"
+_SUP_LETTERS = "ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖ\U000107A5ʳˢᵗᵘᵛʷˣʸᶻ"
+SUP = _SUP_OTHERS + _SUP_LETTERS
+
+_PLAIN_OTHERS = digits + "+-()."
+_SUPERSCRIPTS = str.maketrans(SUP, _PLAIN_OTHERS + ascii_lowercase)
+
+
+@TOKEN(rf"[{SUP}]+")
+def t_SUPERSCRIPT(t):
+    # unicode notation for an exponent: `x²` = `x**2`, `x⁻¹` = `x**-1` —
+    return t
+
+
 def t_NEWLINE(t):
     r"\n[ \t]*"
     t.lexer.lineno += 1
@@ -125,9 +164,21 @@ def t_WHITESPACE(t):
     pass  # Ignore whitespace within lines
 
 
+LETTERS = r"a-zA-Z_"
+GREEK = r"\u0391-\u03A9\u03B1-\u03C9"
+MATH = r"\U0001D40B\U0001D613\U0001D715"
+SPECIAL = r"\u210F\u2202"
+
+ID_START = LETTERS + GREEK + MATH + SPECIAL
+ID_CONT = ID_START + r"0-9\u0307\u0308\u00B2\u2044\u1D62\u0302"
+
+
+@TOKEN(rf"[{ID_START}](?:(?!²[{SUP}])[{ID_CONT}])*")
 def t_ID(t):
-    r"[a-zA-Z_\u0391-\u03A9\u03B1-\u03C9\u210F][a-zA-Z0-9_\u0391-\u03A9\u03B1-\u03C9\u210F]*"  # noqa
     t.type = reserved.get(t.value, "ID")
+    if t.type == "ID":
+        t.raw = t.value  # as written, before mangling (`x²`)
+        t.value = mangle_identifier(t.value)
     return t
 
 
@@ -148,6 +199,10 @@ class IndentLexer:
         self.pending_newline = None  # Store NEWLINE to emit before DEDENT
         self.after_for = False  # Track if we just saw FOR keyword
         self.bracket_depth = 0  # Track nesting of brackets/parens
+        self.raw_pushback = []  # Raw tokens peeked ahead, not yet processed
+        self.last_type = None  # Type of the last token returned
+        # indentation of the `solve` statement being lexed, None outside one
+        self.solve_indent = None
 
     def input(self, data):
         # Ensure file ends with newline for proper DEDENT handling
@@ -159,13 +214,58 @@ class IndentLexer:
         self.pending_newline = None
         self.after_for = False
         self.bracket_depth = 0
+        self.raw_pushback = []
+        self.last_type = None
+        self.solve_indent = None
 
     def token(self):
+        tok = self._token()
+        self.last_type = tok.type if tok else None
+        return tok
+
+    def _token(self):
         # Return queued tokens first
         if self.token_queue:
             return self.token_queue.pop(0)
 
-        tok = self.lexer.token()
+        if self.raw_pushback:
+            tok = self.raw_pushback.pop(0)
+        else:
+            tok = self.lexer.token()
+
+        if tok and tok.type == "SOLVE":
+            # `solve` starts a solve statement only at the beginning of a
+            # line and before a uknown name.
+            nxt = self.lexer.token()
+            if nxt is not None:
+                self.raw_pushback.append(nxt)
+            at_line_start = self.last_type in (None, "NEWLINE", "INDENT",
+                                               "DEDENT")
+            if not (at_line_start and nxt is not None and nxt.type == "ID"):
+                tok.type = "ID"
+            else:
+                self.solve_indent = self.indent_stack[-1]
+
+        if (tok and tok.type == "ID" and self.solve_indent is not None
+                and getattr(tok, "raw", "").endswith("²")
+                and len(tok.raw) > 1):
+            # inside a solve statement a trailing `²` is an exponent,
+            # `x²` = `x**2`; elsewhere `x²` is a name (`x_sq`)
+            tok.value = mangle_identifier(tok.raw[:-1])
+            for type_, value in (("POWER", "**"), ("NUMBER", 2)):
+                extra = lex.LexToken()
+                extra.type, extra.value = type_, value
+                extra.lineno, extra.lexpos = tok.lineno, tok.lexpos
+                self.token_queue.append(extra)
+
+        if tok and tok.type == "SUPERSCRIPT":
+            # wrap the exponent expression in parentheses
+            sub = self.lexer.clone()
+            sub.input("(" + tok.value.translate(_SUPERSCRIPTS) + ")")
+            for extra in iter(sub.token, None):
+                extra.lineno, extra.lexpos = tok.lineno, tok.lexpos
+                self.token_queue.append(extra)
+            tok.type, tok.value = "POWER", "**"
 
         # After FOR, treat IMAGINARY as ID (allow 'i' as loop variable)
         if tok and tok.type == "FOR":
@@ -197,9 +297,13 @@ class IndentLexer:
         if tok.type == "NEWLINE":
             # Skip newlines inside brackets/parens (like Python)
             if self.bracket_depth > 0:
-                return self.token()  # Skip this newline, get next token
+                return self._token()  # Skip this newline, get next token
 
             _, new_indent = tok.value
+            if self.solve_indent is not None and \
+                    new_indent <= self.solve_indent:
+                # the solve statement (its line and `where:` block) ended
+                self.solve_indent = None
             tok.value = 1  # Restore simple newline count
 
             current_indent = self.indent_stack[-1]

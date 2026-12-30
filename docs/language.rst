@@ -85,7 +85,7 @@ Variables are declared with a type annotation:
 
 .. code-block:: text
 
-   x : ℝ = [1.0, 2.0, 3.0, 5.0, 6.0, 7.0]
+   x : ℝ[6] = [1.0, 2.0, 3.0, 5.0, 6.0, 7.0]
    y : ℝ[3] = x[0:2] + x[0:2]
    z : ℝ[3] = y + [1, 3, 4]
 
@@ -634,18 +634,47 @@ rules same as ``expr_add_sub``:
    # shape mismatch error
    expr_div(("div",(TTensor(((3, "invariant"),))),(TTensor(((2, "invariant"),)))), ctx) → (None, s) + "Shape mismatch in div: ℝ[3] vs ℝ[2]"
 
+**expr_mod** (Modulo ``("mod", dividend, divisor)``)
+
+Infers both operands and unifies shapes for tensor operands.  Broadcasting
+rules same as ``expr_div``:
+
+- Tensor % Scalar: result has the shape of the dividend.
+- Scalar % Scalar: ``ℝ``.
+- Tensor % Tensor: shapes must match for elementwise modulo. A mismatch
+  calls ``add_error``::
+
+   # x : ℝ[3]
+   # x % 2
+   expr_mod(("mod",(TTensor(((3, "invariant"),))),("num",2.0)), ctx)  → (ℝ[3], s)
+
+   # 6 % 2
+   expr_mod(("mod",("num",6.0),("num",2.0)), ctx) → (ℝ, s)
+
+   # x : ℝ[3]
+   # y : ℝ[3]
+   expr_mod(("mod",(TTensor(((3, "invariant"),))),(TTensor(((3, "invariant"),)))), ctx) → (ℝ[3], s)
+
+   # x : ℝ[3]
+   # z : ℝ[2]
+   # shape mismatch error
+   expr_mod(("mod",(TTensor(((3, "invariant"),))),(TTensor(((2, "invariant"),)))), ctx) → (None, s) + "Shape mismatch in mod: ℝ[3] vs ℝ[2]"
+
 **expr_matmul** (Matrix multiplication ``("matmul", left, right)``)
 
 Inner dimensions must match.  Supported rank combinations:
 
 - Vector @ Vector (same length) → scalar ``ℝ`` (dot product).
 - Matrix @ Matrix (ℝ[m,n] @ ℝ[n,p]) → ℝ[m,p]. (And so on for higher ranks)
+- Matrix @ Vector (ℝ[m,n] @ ℝ[n]) → ℝ[m]. (matrix vector multiplication)
 - Incompatible shapes calls ``add_error``::
 
    # A : ℝ[2,3],  B : ℝ[3,4]
    expr_matmul(("matmul",("var","A"),("var","B")), ctx) → (ℝ[2,4], s)
    # u : ℝ[3],  v : ℝ[3]  →  dot product
    expr_matmul(("matmul",("var","u"),("var","v")), ctx) → (ℝ, s)
+   # x : ℝ[3, 2], y : ℝ[2]
+   expr_matmul(("matmul",("var","x"),("var","y")), ctx) → (ℝ[3], s)
 
 **expr_pow** (Exponentiation ``("pow", base, exponent)``)
 
@@ -1152,13 +1181,13 @@ Physika supports scientific notation natively for numeric literals such as ``1e5
    G: ℝ = 6.674e-11    # gravitational constant (m³·kg⁻¹·s⁻²)
    c: ℝ = 3e8          # speed of light (m·s⁻¹)
 
-Greek Letters
--------------
+Mathematical Symbols as Identifiers
+-----------------------------------
 
-Physika supports Greek letters as valid symbols and variables.
+Physika allows mathematical symbols inside variable names. This are further divided as:
 
-Uppercase Letters
-~~~~~~~~~~~~~~~~~
+Greek uppercase Letters
+~~~~~~~~~~~~~~~~~~~~~~~
 
 .. list-table::
    :header-rows: 1
@@ -1240,8 +1269,8 @@ Uppercase Letters
      - U+03A9
      - Omega
 
-Lowercase Letters
-~~~~~~~~~~~~~~~~~
+Greek lowercase Letters
+~~~~~~~~~~~~~~~~~~~~~~~
 
 .. list-table::
    :header-rows: 1
@@ -1341,6 +1370,217 @@ Letterlike Symbols
      - U+210F
      - Planck Constant Over Two Pi
 
+Mathematical Symbols
+~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 15 30 20
+
+   * - Symbol
+     - Unicode
+     - Name
+     - Renamed To
+   * - ∂
+     - U+2202
+     - Partial Differential
+     - ``partial_``
+   * - ²
+     - U+00B2
+     - Superscript Two
+     - ``_sq``
+   * - ⁄
+     - U+2044
+     - Fraction Slash
+     - ``_over_``
+
+
+Mathematical Alphanumeric Symbols
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 15 30
+
+   * - Symbol
+     - Unicode
+     - Name
+   * - 𝐋
+     - U+1D40B
+     - Mathematical Bold Capital L
+   * - 𝘓
+     - U+1D613
+     - Mathematical Sans-Serif Italic Capital L
+   * - 𝜕
+     - U+1D715
+     - Mathematical Italic Partial Differential
+
+
+Additional Identifier Characters
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 15 30
+
+   * - Symbol
+     - Unicode
+     - Name
+   * - ᵢ
+     - U+1D62
+     - Latin Subscript Small Letter I
+   * - ◌̇
+     - U+0307
+     - Combining Dot Above (e.g - q̇)
+   * - ◌̈
+     - U+0308
+     - Combining Diaeresis (e.g - q̈)
+   * - ◌̂
+     - U+0302
+     - Combining Circumflex Accent (e.g - x̂)
+
+
+
+Superscript notation
+--------------------
+
+Physika supports superscript letters as both identifiers and expression, 
+which means you can use it to declare variables and also use it as expression,
+See :ref:`Superscript notation <superscript-examples>` example file for examples.
+
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 15 20
+
+   * - Symbol
+     - Unicode
+     - Name
+   * - ⁰
+     - U+2070
+     - superscript zero
+   * - ¹
+     - U+00B9
+     - superscript one
+   * - ²
+     - U+00B2
+     - superscript two
+   * - ³
+     - U+00B3
+     - superscript three
+   * - ⁴
+     - U+2074
+     - superscript four
+   * - ⁵
+     - U+2075
+     - superscript five
+   * - ⁶
+     - U+2076
+     - superscript six
+   * - ⁷
+     - U+2077
+     - superscript seven
+   * - ⁸
+     - U+2078
+     - superscript eight
+   * - ⁹
+     - U+2079
+     - superscript nine
+   * - ⁺
+     - U+207A
+     - superscript plus
+   * - ⁻
+     - U+207B
+     - superscript minus
+   * - ⁽
+     - U+207D
+     - superscript left parenthesis
+   * - ⁾
+     - U+207E
+     - superscript right parenthesis
+   * - ˙
+     - U+02D9
+     - dot above
+   * - ᵃ
+     - U+1D43
+     - modifier letter small a
+   * - ᵇ
+     - U+1D47
+     - modifier letter small b
+   * - ᶜ
+     - U+1D9C
+     - modifier letter small c
+   * - ᵈ
+     - U+1D48
+     - modifier letter small d
+   * - ᵉ
+     - U+1D49
+     - modifier letter small e
+   * - ᶠ
+     - U+1DA0
+     - modifier letter small f
+   * - ᵍ
+     - U+1D4D
+     - modifier letter small g
+   * - ʰ
+     - U+02B0
+     - modifier letter small h
+   * - ⁱ
+     - U+2071
+     - superscript i
+   * - ʲ
+     - U+02B2
+     - modifier letter small j
+   * - ᵏ
+     - U+1D4F
+     - modifier letter small k
+   * - ˡ
+     - U+02E1
+     - modifier letter small l
+   * - ᵐ
+     - U+1D50
+     - modifier letter small m
+   * - ⁿ
+     - U+207F
+     - superscript n
+   * - ᵒ
+     - U+1D52
+     - modifier letter small o
+   * - ᵖ
+     - U+1D56
+     - modifier letter small p
+   * - 𐞥
+     - U+107A5
+     - modifier letter small q
+   * - ʳ
+     - U+02B3
+     - modifier letter small r
+   * - ˢ
+     - U+02E2
+     - modifier letter small s
+   * - ᵗ
+     - U+1D57
+     - modifier letter small t
+   * - ᵘ
+     - U+1D58
+     - modifier letter small u
+   * - ᵛ
+     - U+1D5B
+     - modifier letter small v
+   * - ʷ
+     - U+02B7
+     - modifier letter small w
+   * - ˣ
+     - U+02E3
+     - modifier letter small x
+   * - ʸ
+     - U+02B8
+     - modifier letter small y
+   * - ᶻ
+     - U+1DBB
+     - modifier letter small z
+
+
 
 Modifier letters
 ----------------
@@ -1359,6 +1599,26 @@ notation.
    * - ᵀ
      - U+1D40
      - Modifier Letter Capital T
+
+
+Mathematical operators
+----------------------
+
+Physika supports mathematical operator symbols for expressing mathematical operations.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 15 35
+
+   * - Symbol
+     - Unicode
+     - Name
+   * - ∑
+     - U+2211
+     - N-ARY SUMMATION
+   * - ``|..|``
+     - U+007C
+     - VERTICAL LINE (used as a pair for absolute value)
 
 
 Import statements

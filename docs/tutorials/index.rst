@@ -13,6 +13,7 @@ Tutorials
 
    simple_harmonic_oscillator
    learn_parameter_1d_wave_equation
+   inverse_kinematics_two_bone
 
 .. toctree::
    :maxdepth: 1
@@ -99,6 +100,7 @@ Tutorials
    cnn_tutorial
    gcn_tutorial
    tfn_tutorial
+   mace_tutorial
    fft_tutorial
    fourier_neural_operator
    2d_pde_parameter_estimation

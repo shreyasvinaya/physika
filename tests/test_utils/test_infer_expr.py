@@ -22,6 +22,7 @@ from physika.utils.infer_expr import (
     expr_add_sub,
     expr_mul,
     expr_div,
+    expr_mod,
     expr_matmul,
     expr_pow,
     expr_neg,
@@ -1211,6 +1212,55 @@ class TestExprDiv:
         assert errors[0] == "Shape mismatch in div: ℝ[3] vs ℝ[2]"
 
 
+class TestExprMod:
+    """
+    Tests for ``expr_mod``.
+    """
+
+    def test_mod_op(self):
+        """Valid ``%`` combinations: scalar % scalar, tensor % scalar and
+        same-shape tensor % tensor."""
+        # ℝ % ℝ → ℝ
+        ctx = make_ctx()
+        t, _ = expr_mod(("mod", ("num", 6.0), ("num", 2.0)), ctx)
+        assert t == T_REAL
+
+        # ℝ[3] % ℝ → ℝ[3]
+        ctx = make_ctx(env={"x": TTensor(((3, "invariant"), ))})
+        t, _ = expr_mod(("mod", ("var", "x"), ("num", 2.0)), ctx)
+        assert t == TTensor(((3, "invariant"), ))
+
+        # ℝ[4] % ℝ[4] → ℝ[4]  (elementwise)
+        ctx = make_ctx(
+            env={
+                "x": TTensor(((4, "invariant"), )),
+                "y": TTensor(((4, "invariant"), )),
+            })
+        t, _ = expr_mod(("mod", ("var", "x"), ("var", "y")), ctx)
+        assert t == TTensor(((4, "invariant"), ))
+
+        # ℝ[2,3] % ℝ[2,3] → ℝ[2,3]
+        ctx = make_ctx(
+            env={
+                "A": TTensor(((2, "invariant"), (3, "invariant"))),
+                "B": TTensor(((2, "invariant"), (3, "invariant"))),
+            })
+        t, _ = expr_mod(("mod", ("var", "A"), ("var", "B")), ctx)
+        assert t == TTensor(((2, "invariant"), (3, "invariant")))
+
+    def test_tensor_mod_tensor_different_shape(self):
+        """ℝ[3] % ℝ[2] reports error."""
+        errors = []
+        ctx = make_ctx(env={
+            "x": TTensor(((3, "invariant"), )),
+            "z": TTensor(((2, "invariant"), )),
+        },
+                       errors=errors)
+        expr_mod(("mod", ("var", "x"), ("var", "z")), ctx)
+        assert len(errors) == 1
+        assert errors[0] == "Shape mismatch in mod: ℝ[3] vs ℝ[2]"
+
+
 class TestExprMatmul:
     """
     Tests for ``expr_matmul``.
@@ -1244,19 +1294,23 @@ class TestExprMatmul:
         t, _ = expr_matmul(("matmul", ("var", "A"), ("var", "B")), ctx)
         assert t == TTensor(((3, "invariant"), (3, "invariant")))
 
-    def test_error_report(self):
-        # ℝ[2,3] @ ℝ[3] should raise error rank mismatch
-        errors = []
-        ctx = make_ctx(env={
-            "A": TTensor(((2, "invariant"), (3, "invariant"))),
-            "v": TTensor(((3, "invariant"), )),
-        },
-                       errors=errors)
+        # ℝ[2,3] @ ℝ[3] → ℝ[2]
+        ctx = make_ctx(
+            env={
+                "A": TTensor(((2, "invariant"), (3, "invariant"))),
+                "v": TTensor(((3, "invariant"), )),
+            })
         t, _ = expr_matmul(("matmul", ("var", "A"), ("var", "v")), ctx)
-        assert len(errors) == 1
-        assert errors[
-            0] == "Matmul rank mismatch: ℝ[2,3] @ ℝ[3]; use ℝ[2,3] @ ℝ[3,1] for an explicit matrix form"  # noqa: E501
-        assert t is None
+        assert t == TTensor(((2, "invariant"), ))
+
+        # ℝ[3] @ ℝ[3,2] → ℝ[2]
+        ctx = make_ctx(
+            env={
+                "v": TTensor(((3, "invariant"), )),
+                "A": TTensor(((3, "invariant"), (2, "invariant"))),
+            })
+        t, _ = expr_matmul(("matmul", ("var", "v"), ("var", "A")), ctx)
+        assert t == TTensor(((2, "invariant"), ))
 
 
 class TestExprPow:
@@ -1589,3 +1643,15 @@ class TestExprCond:
         t, _ = expr_cond(("cond_eq", ("var", "x"), ("var", "y")), ctx)
         assert t == T_REAL
         assert errors == []
+
+    def test_nat_compared_with_real_literal(self):
+        """
+        comparison of type ℕ with ℝ emits no error due
+        to type promotion.
+        """
+        for op in self.conds:
+            errors = []
+            ctx = make_ctx(env={"x": T_NAT}, errors=errors)
+            t, _ = expr_cond((op, ("var", "x"), ("num", 1)), ctx)
+            assert errors == []
+            assert t == T_NAT
