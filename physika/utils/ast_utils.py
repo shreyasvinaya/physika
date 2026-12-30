@@ -126,7 +126,8 @@ def ast_uses_solve(node: ASTNode) -> bool:
     return False
 
 
-def ast_uses_func(node: ASTNode, func_name: str) -> bool:
+def ast_uses_func(node: Union[ASTNode, dict[str, Any]],
+                  func_name: str) -> bool:
     """Check whether an AST subtree contains a call to *func_name*.
 
     Recursively walks *node* looking for both ``("call", func_name, ...)``
@@ -135,8 +136,8 @@ def ast_uses_func(node: ASTNode, func_name: str) -> bool:
 
     Parameters
     ----------
-    node : ASTNode
-        A tagged tuple, list, or scalar leaf of an AST.
+    node : ASTNode or dict
+        A single node or the unified AST returned by build_unified_ast.
     func_name : str
         The function identifier to search for (e.g. ``"train"``,
         ``"grad"``, ``"simulate"``).
