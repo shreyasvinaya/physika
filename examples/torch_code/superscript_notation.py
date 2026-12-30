@@ -4,6 +4,7 @@ import torch.optim as optim
 from physika.runtime import DEVICE
 
 from physika.runtime import print
+from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
 
 # === Functions ===
@@ -22,7 +23,7 @@ class Rectangle(nn.Module):
 
     def diagonal(self):
         this = self
-        return torch.sqrt(((self.length ** 2.0) + (self.width ** 2.0)) if isinstance(((self.length ** 2.0) + (self.width ** 2.0)), torch.Tensor) else torch.tensor(float(((self.length ** 2.0) + (self.width ** 2.0)))))
+        return torch.sqrt(_math_tensor(((self.length ** 2.0) + (self.width ** 2.0))))
 
 # === Program ===
 r, n = 2.0, 3.0

@@ -6,6 +6,9 @@ from physika.utils.print_utils import print_unified_ast
 from physika.elf import REGISTRY
 from physika.units import infer_unit, unit_to_str, UnitError
 from physika.utils.lexer_utils import resolve_superscript_names
+
+UNARY_MATH = ("exp", "log", "sin", "cos", "sqrt", "abs", "sum", "mean", "real")
+
 # AST TYPE DEFINITIONS
 # The parser produces a tree of tagged tuples.  Every non-leaf node is a
 # tuple whose first element is a string (tag) and whose remaining elements are
@@ -551,10 +554,7 @@ def ast_to_torch_expr(node: ASTNode,
     >>> from physika.utils.ast_utils import ast_to_torch_expr
     >>> ast_to_torch_expr(("add", ("num", 1.0), ("var", "x")))
     '(1.0 + x)'
-    >>> expected = (
-    ...     "torch.sin(theta if isinstance(theta, torch.Tensor) "
-    ...     "else torch.tensor(float(theta)))"
-    ... )
+    >>> expected = "torch.sin(_math_tensor(theta))"
     >>> ast_to_torch_expr(("call", "sin", [("var", "theta")])) == expected
     True
     >>> ast_to_torch_expr(("array", [("num", 1.0), ("num", 2.0)]))
@@ -733,18 +733,6 @@ def ast_to_torch_expr(node: ASTNode,
         if arg_strs:
             arg = arg_strs[0]
 
-        # Map built-in functions to PyTorch equivalents
-        torch_funcs = {
-            "exp": "torch.exp",
-            "log": "torch.log",
-            "sin": "torch.sin",
-            "cos": "torch.cos",
-            "sqrt": "torch.sqrt",
-            "abs": "torch.abs",
-            "sum": "torch.sum",
-            "mean": "torch.mean",
-            "real": "torch.real",
-        }
         multi_arg_funcs = {
             "roll": "torch.roll",
             "fft": "torch.fft.fft",
@@ -761,8 +749,8 @@ def ast_to_torch_expr(node: ASTNode,
         list_arg_funcs = {
             "concat": "torch.cat",
         }
-        if func_name in torch_funcs:
-            return f"{torch_funcs[func_name]}({arg} if isinstance({arg}, torch.Tensor) else torch.tensor(float({arg})))"  # noqa: E501
+        if func_name in UNARY_MATH:
+            return f"torch.{func_name}(_math_tensor({arg}))"
 
         elif func_name == "zeros":
             # Shape args must be ints
@@ -806,12 +794,6 @@ def ast_to_torch_expr(node: ASTNode,
                 inner_call = f"{inner_func}({', '.join(new_arg_strs)})"
                 return f"compute_grad(lambda {lamb_var}: {inner_call}, {arg_strs[1]})"  # noqa
             return f"compute_grad({', '.join(arg_strs)})"
-
-        elif func_name == "sum":
-            return f"torch.sum({arg} if isinstance({arg}, torch.Tensor) else torch.tensor(float({arg})))"  # noqa
-
-        if func_name == "abs":
-            return f"torch.abs({arg} if isinstance({arg}, torch.Tensor) else torch.tensor(float({arg})))"  # noqa
 
         elif func_name == "subs":
             # Substitution is used in mathematical expression which replace
@@ -1039,7 +1021,9 @@ def emit_func_loop_body(
             )
         elif tag == "loop_call":
             _, func_name, args = loop_stmt
-            arg_strs = [ast_to_torch_expr(a) for a in args]
+            arg_strs = [
+                ast_to_torch_expr(a, current_loop_var=active) for a in args
+            ]
             lines.append(f"{prefix}{func_name}({', '.join(arg_strs)})")
         elif tag == "loop_pluseq":
             _, var_name, expr = loop_stmt
@@ -1563,7 +1547,7 @@ def generate_function(
     ... }
     >>> print(generate_function("f", func_def)) # noqa: E501
     def f(x):
-        return torch.exp(x if isinstance(x, torch.Tensor) else torch.tensor(float(x)))
+        return torch.exp(_math_tensor(x))
     """
     from physika.core.torch_lowering import (
         lower_function_body,

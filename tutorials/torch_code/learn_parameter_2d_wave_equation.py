@@ -4,6 +4,7 @@ import torch.optim as optim
 from physika.runtime import DEVICE
 
 from physika.runtime import print
+from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
 
 # === Functions ===
@@ -52,7 +53,7 @@ def solver(c, u0, v0, Δx, Δy, Δt, nt):
 def calculate_loss(c):
     predictions = solver(c, u0, v0, Δx, Δy, Δt, nt)
     diff = (predictions - true_solution)
-    loss = torch.mean((diff ** 2) if isinstance((diff ** 2), torch.Tensor) else torch.tensor(float((diff ** 2))))
+    loss = torch.mean(_math_tensor((diff ** 2)))
     return loss
 
 def adam(c, g, m, v, t, lr):
@@ -63,7 +64,7 @@ def adam(c, g, m, v, t, lr):
     v_new = ((β2 * v) + ((1.0 - β2) * (g ** 2)))
     m_hat = (m_new / (1.0 - (β1 ** t)))
     v_hat = (v_new / (1.0 - (β2 ** t)))
-    c_new = (c - ((lr * m_hat) / (torch.sqrt(v_hat if isinstance(v_hat, torch.Tensor) else torch.tensor(float(v_hat))) + ε)))
+    c_new = (c - ((lr * m_hat) / (torch.sqrt(_math_tensor(v_hat)) + ε)))
     return torch.stack([torch.as_tensor(c_new), torch.as_tensor(m_new), torch.as_tensor(v_new), torch.as_tensor((t + 1.0))])
 
 # === Program ===
@@ -72,7 +73,7 @@ Lx, Ly, nx, ny, tf = 1.0, 1.0, 40, 40, 2.0
 Δy = (Ly / (ny - 1))
 true_c = 1.0
 cfl = 0.4
-Δt = (cfl / (5.0 * torch.sqrt(((1 / (Δx ** 2)) + (1 / (Δy ** 2))) if isinstance(((1 / (Δx ** 2)) + (1 / (Δy ** 2))), torch.Tensor) else torch.tensor(float(((1 / (Δx ** 2)) + (1 / (Δy ** 2))))))))
+Δt = (cfl / (5.0 * torch.sqrt(_math_tensor(((1 / (Δx ** 2)) + (1 / (Δy ** 2)))))))
 nt = 50
 x = linspace(0, Lx, nx)
 y = linspace(0, Ly, ny)
@@ -80,7 +81,7 @@ y = linspace(0, Ly, ny)
 u0 = zero_2d_array(nx, ny)
 for i in range(int(0), int(nx)):
     for j in range(int(0), int(ny)):
-        u0[int(i), int(j)] = (torch.sin(((2 * π) * x[int(i)]) if isinstance(((2 * π) * x[int(i)]), torch.Tensor) else torch.tensor(float(((2 * π) * x[int(i)])))) * torch.sin((π * y[int(j)]) if isinstance((π * y[int(j)]), torch.Tensor) else torch.tensor(float((π * y[int(j)])))))
+        u0[int(i), int(j)] = (torch.sin(_math_tensor(((2 * π) * x[int(i)]))) * torch.sin(_math_tensor((π * y[int(j)]))))
 v0 = zero_2d_array(nx, ny)
 true_solution = solver(true_c, u0, v0, Δx, Δy, Δt, nt)
 c = torch.tensor(3.0, requires_grad=True)

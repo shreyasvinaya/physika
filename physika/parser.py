@@ -1,3 +1,4 @@
+from typing import Any
 import ply.yacc as yacc
 from physika.lexer import tokens  # noqa: F401
 from physika.utils.parser_utils import find_indexed_arrays
@@ -1411,9 +1412,9 @@ def p_term_binop(p):
         p[0] = ("matmul", p[1], p[3])
 
 
-def p_factor_call_index(p):
-    """factor : ID LPAREN args RPAREN LBRACKET expr RBRACKET"""
-    p[0] = ("chain_index", ("call", p[1], p[3]), p[6])
+def p_factor_chain_index(p: Any) -> None:
+    """factor : factor LBRACKET expr RBRACKET"""
+    p[0] = ("chain_index", p[1], p[3])
 
 
 def p_term_power(p):

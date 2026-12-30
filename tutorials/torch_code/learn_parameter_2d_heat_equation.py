@@ -4,6 +4,7 @@ import torch.optim as optim
 from physika.runtime import DEVICE
 
 from physika.runtime import print
+from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
 
 # === Functions ===
@@ -40,7 +41,7 @@ def solver(α, T0, Δx, Δy, Δt, nt):
 def calculate_loss(α):
     predictions = solver(α, T0, Δx, Δy, Δt, nt)
     diff = (predictions - true_solution)
-    loss = torch.mean((diff ** 2) if isinstance((diff ** 2), torch.Tensor) else torch.tensor(float((diff ** 2))))
+    loss = torch.mean(_math_tensor((diff ** 2)))
     return loss
 
 def adam(α, g, m, v, t, lr):
@@ -51,7 +52,7 @@ def adam(α, g, m, v, t, lr):
     v_new = ((β2 * v) + ((1.0 - β2) * (g ** 2)))
     m_hat = (m_new / (1.0 - (β1 ** t)))
     v_hat = (v_new / (1.0 - (β2 ** t)))
-    α_new = (α - ((lr * m_hat) / (torch.sqrt(v_hat if isinstance(v_hat, torch.Tensor) else torch.tensor(float(v_hat))) + ε)))
+    α_new = (α - ((lr * m_hat) / (torch.sqrt(_math_tensor(v_hat)) + ε)))
     return torch.stack([torch.as_tensor(α_new), torch.as_tensor(m_new), torch.as_tensor(v_new), torch.as_tensor((t + 1.0))])
 
 # === Program ===
@@ -65,7 +66,7 @@ nt = 100
 T1, T2, T3, T4 = 0, 0, 0, 0
 x = linspace(0, Lx, nx)
 y = linspace(0, Ly, ny)
-T0 = torch.stack([torch.stack([torch.exp(((-20) * (((x[int(i)] - 0.5) ** 2) + ((y[int(j)] - 0.5) ** 2))) if isinstance(((-20) * (((x[int(i)] - 0.5) ** 2) + ((y[int(j)] - 0.5) ** 2))), torch.Tensor) else torch.tensor(float(((-20) * (((x[int(i)] - 0.5) ** 2) + ((y[int(j)] - 0.5) ** 2)))))) for _fi_j in range(int(ny)) for j in [torch.tensor(float(_fi_j), device=DEVICE)]]) for _fi_i in range(int(nx)) for i in [torch.tensor(float(_fi_i), device=DEVICE)]])
+T0 = torch.stack([torch.stack([torch.exp(_math_tensor(((-20) * (((x[int(i)] - 0.5) ** 2) + ((y[int(j)] - 0.5) ** 2))))) for _fi_j in range(int(ny)) for j in [torch.tensor(float(_fi_j), device=DEVICE)]]) for _fi_i in range(int(nx)) for i in [torch.tensor(float(_fi_i), device=DEVICE)]])
 true_solution = solver(true_α, T0, Δx, Δy, Δt, nt)
 α = torch.tensor(4.0, requires_grad=True)
 guess_solution = solver(α, T0, Δx, Δy, Δt, nt)

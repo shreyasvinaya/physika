@@ -4,6 +4,7 @@ import torch.optim as optim
 from physika.runtime import DEVICE
 
 from physika.runtime import print
+from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
 
 # === Functions ===
@@ -88,9 +89,9 @@ def calculate_loss(ρ):
     pred_u = predictions[int(0)]
     pred_v = predictions[int(1)]
     pred_p = predictions[int(2)]
-    loss_u = torch.mean(((pred_u - true_u) ** 2) if isinstance(((pred_u - true_u) ** 2), torch.Tensor) else torch.tensor(float(((pred_u - true_u) ** 2))))
-    loss_v = torch.mean(((pred_v - true_v) ** 2) if isinstance(((pred_v - true_v) ** 2), torch.Tensor) else torch.tensor(float(((pred_v - true_v) ** 2))))
-    loss_p = torch.mean(((pred_p - true_p) ** 2) if isinstance(((pred_p - true_p) ** 2), torch.Tensor) else torch.tensor(float(((pred_p - true_p) ** 2))))
+    loss_u = torch.mean(_math_tensor(((pred_u - true_u) ** 2)))
+    loss_v = torch.mean(_math_tensor(((pred_v - true_v) ** 2)))
+    loss_p = torch.mean(_math_tensor(((pred_p - true_p) ** 2)))
     loss = ((loss_u + loss_v) + loss_p)
     return loss
 
@@ -102,7 +103,7 @@ def adam(ρ, g, m, v, t, lr):
     v_new = ((β2 * v) + ((1.0 - β2) * (g ** 2)))
     m_hat = (m_new / (1.0 - (β1 ** t)))
     v_hat = (v_new / (1.0 - (β2 ** t)))
-    ρ_new = (ρ - ((lr * m_hat) / (torch.sqrt(v_hat if isinstance(v_hat, torch.Tensor) else torch.tensor(float(v_hat))) + ε)))
+    ρ_new = (ρ - ((lr * m_hat) / (torch.sqrt(_math_tensor(v_hat)) + ε)))
     return torch.stack([torch.as_tensor(ρ_new), torch.as_tensor(m_new), torch.as_tensor(v_new), torch.as_tensor((t + 1.0))])
 
 # === Program ===

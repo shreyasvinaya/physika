@@ -4,6 +4,7 @@ import torch.optim as optim
 from physika.runtime import DEVICE
 
 from physika.runtime import print
+from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
 
 # === Functions ===
@@ -68,7 +69,7 @@ true_c = 0.5
 x = linspace(a, b, nx)
 u0 = zero_1d_array(nx)
 for i in range(int(0), int(nx)):
-    u0[int(i)] = torch.sin(((2 * pi) * x[int(i)]) if isinstance(((2 * pi) * x[int(i)]), torch.Tensor) else torch.tensor(float(((2 * pi) * x[int(i)]))))
+    u0[int(i)] = torch.sin(_math_tensor(((2 * pi) * x[int(i)])))
 true_values = solver(true_c, u0, dx, dt, nt)
 c = torch.tensor(0.1, requires_grad=True)
 learning_rate = 0.01

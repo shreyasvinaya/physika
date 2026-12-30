@@ -4,6 +4,7 @@ import torch.optim as optim
 from physika.runtime import DEVICE
 
 from physika.runtime import print
+from physika.runtime import _math_tensor
 from physika.runtime import compute_grad
 
 # === Functions ===
@@ -30,7 +31,7 @@ def adam(parameter, gradient_value, first_moment, second_moment, step, learning_
     new_second_moment = ((beta_2 * second_moment) + ((1.0 - beta_2) * (gradient_value ** 2)))
     corrected_first_moment = (new_first_moment / (1.0 - (beta_1 ** step)))
     corrected_second_moment = (new_second_moment / (1.0 - (beta_2 ** step)))
-    new_parameter = (parameter - ((learning_rate * corrected_first_moment) / (torch.sqrt(corrected_second_moment if isinstance(corrected_second_moment, torch.Tensor) else torch.tensor(float(corrected_second_moment))) + epsilon)))
+    new_parameter = (parameter - ((learning_rate * corrected_first_moment) / (torch.sqrt(_math_tensor(corrected_second_moment)) + epsilon)))
     return torch.stack([torch.as_tensor(new_parameter), torch.as_tensor(new_first_moment), torch.as_tensor(new_second_moment), torch.as_tensor((step + 1.0))])
 
 # === Program ===
@@ -62,7 +63,7 @@ for epoch in range(int(0), int(epochs)):
     optimizer_step = adam_result[int(3)]
 learned_angular_frequency = ((learned_energy_spacing_eV * joule_per_electronvolt) / ℏ_SI)
 learned_force_constant = (reduced_mass * (learned_angular_frequency ** 2))
-oscillator_length_m = torch.sqrt((ℏ_SI / (reduced_mass * learned_angular_frequency)) if isinstance((ℏ_SI / (reduced_mass * learned_angular_frequency)), torch.Tensor) else torch.tensor(float((ℏ_SI / (reduced_mass * learned_angular_frequency)))))
+oscillator_length_m = torch.sqrt(_math_tensor((ℏ_SI / (reduced_mass * learned_angular_frequency))))
 x_max_m = (10.0 * oscillator_length_m)
 N_grid = 601
 dx_m = ((2.0 * x_max_m) / ((N_grid - 1) * 1.0))
@@ -72,11 +73,11 @@ wavefunctions = torch.stack([torch.stack([((n + i) * 0.0) for _fi_i in range(int
 mass_frequency_over_hbar = ((reduced_mass * learned_angular_frequency) / ℏ_SI)
 normalization_constant = ((mass_frequency_over_hbar / π) ** 0.25)
 for i in range(int(0), int(N_grid)):
-    wavefunctions[int(0), int(i)] = (normalization_constant * torch.exp((((-0.5) * mass_frequency_over_hbar) * (position_m[int(i)] ** 2)) if isinstance((((-0.5) * mass_frequency_over_hbar) * (position_m[int(i)] ** 2)), torch.Tensor) else torch.tensor(float((((-0.5) * mass_frequency_over_hbar) * (position_m[int(i)] ** 2))))))
+    wavefunctions[int(0), int(i)] = (normalization_constant * torch.exp(_math_tensor((((-0.5) * mass_frequency_over_hbar) * (position_m[int(i)] ** 2)))))
 one_level = 1
 if N_levels > one_level:
     for i in range(int(0), int(N_grid)):
-        wavefunctions[int(1), int(i)] = ((torch.sqrt((2.0 * mass_frequency_over_hbar) if isinstance((2.0 * mass_frequency_over_hbar), torch.Tensor) else torch.tensor(float((2.0 * mass_frequency_over_hbar)))) * position_m[int(i)]) * wavefunctions[int(0), int(i)])
+        wavefunctions[int(1), int(i)] = ((torch.sqrt(_math_tensor((2.0 * mass_frequency_over_hbar))) * position_m[int(i)]) * wavefunctions[int(0), int(i)])
 two_levels = 2
 n_real = 0.0
 next_n_real = 0.0
@@ -86,10 +87,10 @@ if N_levels > two_levels:
     for n in range(int(1), int((N_levels - 1))):
         n_real = (n * 1.0)
         next_n_real = (n_real + 1.0)
-        first_coefficient = torch.sqrt((2.0 / next_n_real) if isinstance((2.0 / next_n_real), torch.Tensor) else torch.tensor(float((2.0 / next_n_real))))
-        second_coefficient = torch.sqrt((n_real / next_n_real) if isinstance((n_real / next_n_real), torch.Tensor) else torch.tensor(float((n_real / next_n_real))))
+        first_coefficient = torch.sqrt(_math_tensor((2.0 / next_n_real)))
+        second_coefficient = torch.sqrt(_math_tensor((n_real / next_n_real)))
         for i in range(int(0), int(N_grid)):
-            wavefunctions[int((n + 1)), int(i)] = ((((first_coefficient * torch.sqrt(mass_frequency_over_hbar if isinstance(mass_frequency_over_hbar, torch.Tensor) else torch.tensor(float(mass_frequency_over_hbar)))) * position_m[int(i)]) * wavefunctions[int(n), int(i)]) - (second_coefficient * wavefunctions[int((n - 1)), int(i)]))
+            wavefunctions[int((n + 1)), int(i)] = ((((first_coefficient * torch.sqrt(_math_tensor(mass_frequency_over_hbar))) * position_m[int(i)]) * wavefunctions[int(n), int(i)]) - (second_coefficient * wavefunctions[int((n - 1)), int(i)]))
 kinetic_coefficient_J_m2 = ((ℏ_SI ** 2) / (2.0 * reduced_mass))
 second_derivative = 0.0
 hamiltonian_wavefunctions = torch.stack([torch.stack([((n + i) * 0.0) for _fi_i in range(int(N_grid)) for i in [torch.tensor(float(_fi_i), device=DEVICE)]]) for _fi_n in range(int(N_levels)) for n in [torch.tensor(float(_fi_n), device=DEVICE)]])

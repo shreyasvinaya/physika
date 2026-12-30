@@ -5,6 +5,7 @@ from physika.runtime import DEVICE
 import re
 
 from physika.runtime import print
+from physika.runtime import _math_tensor
 from physika.runtime import solve
 from physika.runtime import compute_grad
 from physika.runtime import animate
@@ -54,7 +55,7 @@ def U(k, m, t, x0, v0):
     coeffs = solve(A, B)
     a = coeffs[int(0)]
     b = coeffs[int(1)]
-    return ((a * torch.cos((omega * t) if isinstance((omega * t), torch.Tensor) else torch.tensor(float((omega * t))))) + (b * torch.sin((omega * t) if isinstance((omega * t), torch.Tensor) else torch.tensor(float((omega * t))))))
+    return ((a * torch.cos(_math_tensor((omega * t)))) + (b * torch.sin(_math_tensor((omega * t)))))
 
 # === Program ===
 k = 1.0

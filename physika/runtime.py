@@ -10,6 +10,25 @@ import builtins
 DEVICE = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 
+def _math_tensor(value: Any) -> torch.Tensor:
+    """
+    Preserve tensor gradients and complex values in unary math calls.
+
+    Parameters
+    ----------
+    value : scalar or torch.Tensor
+        Real scalars use the default floating-point precision.
+
+    Returns
+    -------
+    torch.Tensor
+        The original tensor or a scalar tensor of matching numeric kind.
+    """
+    if isinstance(value, torch.Tensor):
+        return value
+    return torch.tensor(value if isinstance(value, complex) else float(value))
+
+
 def tanh(x: Any) -> torch.Tensor:
     """Return the hyperbolic tangent of a scalar or tensor."""
     return torch.tanh(torch.as_tensor(x))
