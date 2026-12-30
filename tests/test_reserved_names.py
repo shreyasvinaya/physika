@@ -128,6 +128,21 @@ class TestImaginaryUnit:
     def test_part_of_a_name(self):
         assert value("iθ = 2.0\nθi = 3.0\nx = iθ * θi\n") == 6.0
 
+    def test_superscript(self):
+        """``i²`` is a power of the unit, or of a variable ``i``."""
+        assert value("x = i²\n") == -1
+        assert value("def f(y: ℝ): ℝ:\n"
+                     "    return y * real(i²)\n"
+                     "x = f(2.0)\n") == -2.0
+        assert value("def f(): ℝ:\n"
+                     "    s = 0.0\n"
+                     "    for i : ℕ(4):\n"
+                     "        s += i²\n"
+                     "    return s\n"
+                     "x = f()\n") == 14.0
+        assert value("i = 3.0\nx = i²\n") == 9.0
+        assert value("i² = 5.0\nx = i²\n") == 5.0
+
     def test_loop_index_in_print(self):
         src = ("def f(): ℝ:\n"
                "    a = [3.0, 5.0]\n"

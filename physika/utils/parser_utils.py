@@ -4,6 +4,7 @@ from typing import Any
 
 from physika.utils.ast_utils import (ASTNode, _is_loop_var, declared_in,
                                      subscript_parts, unknown_range)
+from physika.utils.lexer_utils import POWERS
 from physika.utils.macro_utils import (BINDERS, LOOP_BODY, declared_names,
                                        subnodes)
 
@@ -204,6 +205,27 @@ def binds_i(node: Any) -> bool:
     return any(binds_i(n) for n in node[1:])
 
 
+def names_elsewhere(node: Any, name: str) -> bool:
+    """
+    Whether ``name`` occurs in ``node`` other than as a value that is read.
+
+    Examples
+    --------
+    >>> from physika.utils.parser_utils import names_elsewhere
+    >>> names_elsewhere(("expr", ("var", "i_sq"), 1), "i_sq")
+    False
+    >>> names_elsewhere(("assign", "i_sq", ("num", 1.0), 1), "i_sq")
+    True
+    """
+    if node == ("var", name):
+        return False
+    if isinstance(node, dict):
+        node = list(node.items())
+    if isinstance(node, (list, tuple)):
+        return any(names_elsewhere(n, name) for n in node)
+    return isinstance(node, str) and node == name
+
+
 def resolve_imaginary(program: list[ASTNode],
                       symbol_table: dict[str, dict[str, Any]]) -> list:
     """
@@ -251,6 +273,13 @@ def resolve_imaginary(program: list[ASTNode],
 
     # Functions and classes that read the imaginary unit
     readers: list[str] = []
+    # `i²` is lexed as one name. It is a power of `i` unless the program
+    # defines a variable of that name.
+    powers = {
+        f"i{suffix}": exponent
+        for suffix, exponent in POWERS.values()
+        if not names_elsewhere([program, symbol_table], f"i{suffix}")
+    }
 
     def walk(node: Any, bound: bool) -> Any:
         if isinstance(node, list):
@@ -265,6 +294,9 @@ def resolve_imaginary(program: list[ASTNode],
             return node
         if node == ("var", "i"):
             return node if bound else ("imaginary", )
+        if node[0] == "var" and node[1] in powers:
+            return ("pow", walk(("var", "i"),
+                                bound), ("num", float(powers[node[1]])))
 
         tag = node[0]
         if tag in ("func_def", "class_def"):
