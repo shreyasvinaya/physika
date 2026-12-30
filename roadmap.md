@@ -31,3 +31,9 @@ Story:
 - phyk type checks, CIC etc, Verifiable at both agent level and code level (future work RL maxx)
 - anthropic, stealing in qmech, and unreliable 
 
+Models:
+
+1. GPT astra 6.3
+2. https://prime-rl.github.io/P1/, https://huggingface.co/PRIME-RL/P1-30B-A3B, https://huggingface.co/PRIME-RL/P1-235B-A22B
+3. Qwen latest 27B, 8B, 3B
+
