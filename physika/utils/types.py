@@ -640,6 +640,7 @@ def check_function(
     func_env: dict,
     class_env: dict,
     add_error: Callable[[str], None],
+    global_types: Optional[dict[str, Any]] = None,
 ) -> None:
     """
     Checks that a function defined in Physika is well typed.
@@ -666,6 +667,8 @@ def check_function(
         constructor calls.
     add_error : Callable[[str], None]
         Callback that receives the type error, if any, as string.
+    global_types : dict, optional
+        Explicit module declarations visible unless shadowed by parameters.
 
     Examples
     --------
@@ -685,7 +688,8 @@ def check_function(
     body = fdef.get("body")
     return_type = from_typespec(fdef.get("return_type"))
 
-    local_env = {pn: (from_typespec(pt) or new_var()) for pn, pt in params}
+    local_env = dict(global_types or {})
+    local_env.update({pn: from_typespec(pt) or new_var() for pn, pt in params})
 
     s = Substitution()
 
