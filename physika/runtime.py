@@ -48,8 +48,9 @@ def _math_tensor(value: Any) -> torch.Tensor:
         The original tensor or a scalar tensor of matching numeric kind.
     """
     if isinstance(value, torch.Tensor):
-        return value
-    return torch.tensor(value if isinstance(value, complex) else float(value))
+        return value.to(DEVICE)
+    return torch.tensor(value if isinstance(value, complex) else float(value),
+                        device=DEVICE)
 
 
 def _loop_range(start: int, stop: int) -> Iterable[tuple[int, torch.Tensor]]:
@@ -148,18 +149,19 @@ def _broadcast_copy_dominates(a: torch.Tensor, b: torch.Tensor) -> bool:
 
 def tanh(x: Any) -> torch.Tensor:
     """Return the hyperbolic tangent of a scalar or tensor."""
-    return torch.tanh(torch.as_tensor(x))
+    return torch.tanh(torch.as_tensor(x, device=DEVICE))
 
 
 def imag(x: Any) -> torch.Tensor:
     """Return the imaginary component, including zero for real inputs."""
-    value = torch.as_tensor(x)
+    value = torch.as_tensor(x, device=DEVICE)
     return value.imag if value.is_complex() else torch.zeros_like(value)
 
 
 def atan2(y: Any, x: Any) -> torch.Tensor:
     """Return the quadrant-aware angle in radians for scalars or tensors."""
-    return torch.atan2(torch.as_tensor(y), torch.as_tensor(x))
+    return torch.atan2(torch.as_tensor(y, device=DEVICE),
+                       torch.as_tensor(x, device=DEVICE))
 
 
 def print(value: Any, unit_str: str = "") -> None:
@@ -252,8 +254,8 @@ def solve(*equations: str, **known_vars: float) -> tuple[torch.Tensor, ...]:
 
     dtype = torch.tensor(
         1j).dtype if use_complex else torch.get_default_dtype()
-    A = torch.zeros((n, n), dtype=dtype)
-    b = torch.zeros(n, dtype=dtype)
+    A = torch.zeros((n, n), dtype=dtype, device=DEVICE)
+    b = torch.zeros(n, dtype=dtype, device=DEVICE)
 
     for i, (lhs, rhs) in enumerate(parsed):
         b[i] = known_vars[lhs]
@@ -327,10 +329,7 @@ def compute_grad(
     if isinstance(x, list):
         # x is a list of parameters (from this.params).
         # Compute gradients w.r.t. all params
-        if isinstance(f, torch.Tensor):
-            out = f
-        else:
-            out = torch.tensor(float(f))
+        out = f if isinstance(f, torch.Tensor) else _math_tensor(f)
         grads = torch.autograd.grad(out,
                                     x,
                                     create_graph=False,
@@ -346,15 +345,18 @@ def compute_grad(
 
     if callable(f):
         # Evaluate f on a fresh leaf so the tape is always clean.
-        if isinstance(x, torch.Tensor) and x.dim() > 0:
-            x_leaf = x.detach().clone().to(
-                torch.get_default_dtype()).requires_grad_(True)
+        if isinstance(x, torch.Tensor):
+            x_leaf = x.detach().clone().to(device=DEVICE)
+            if x.dim() > 0 or not (x_leaf.is_floating_point()
+                                   or x_leaf.is_complex()):
+                x_leaf = x_leaf.to(torch.get_default_dtype())
+            x_leaf.requires_grad_(True)
         else:
-            x_val = x.item() if isinstance(x, torch.Tensor) else float(x)
-            x_leaf = torch.tensor(x_val, requires_grad=True)
+            x_val = x if isinstance(x, complex) else float(x)
+            x_leaf = torch.tensor(x_val, requires_grad=True, device=DEVICE)
         out = f(x_leaf)
         if not isinstance(out, torch.Tensor):
-            out = torch.tensor(float(out))
+            out = _math_tensor(out)
         if out.dim() == 0 or out.numel() == 1:
             # Scalar output
             (grad, ) = torch.autograd.grad(out, x_leaf)
@@ -372,7 +374,7 @@ def compute_grad(
         # Call autograd.grad directly on the pre-built graph.
         out = f
         if not isinstance(out, torch.Tensor):
-            out = torch.tensor(float(out))
+            out = _math_tensor(out)
         if out.dim() == 0 or out.numel() == 1:
             # Scalar output
             (grad, ) = torch.autograd.grad(out,
@@ -428,7 +430,7 @@ def simulate(
     >>> simulate(pendulum_model, [0.5, 0.0], 1000, 0.01)
     """
     import matplotlib.pyplot as plt
-    x = torch.as_tensor(x0).to(torch.get_default_dtype())
+    x = torch.as_tensor(x0, device=DEVICE).to(torch.get_default_dtype())
     nsteps = int(nsteps)
     dt_val = float(dt) if isinstance(dt, torch.Tensor) else float(dt)
     trajectory = [x.detach().clone()]
@@ -436,8 +438,9 @@ def simulate(
         for i in range(nsteps):
             x = model(x)
             trajectory.append(x.detach().clone())
-    states = torch.stack(trajectory)
-    t = torch.arange(states.shape[0]).to(torch.get_default_dtype()) * dt_val
+    states = torch.stack(trajectory).cpu()  # matplotlib needs CPU arrays
+    t = torch.arange(states.shape[0], device=states.device).to(
+        torch.get_default_dtype()) * dt_val
     if states.dim() == 1 or states.shape[-1] == 1:
         plt.figure(figsize=(10, 6))
         plt.plot(t.numpy(), states.squeeze().numpy())
@@ -766,13 +769,16 @@ def animate(func: Any, *args: Any) -> None:
             if isinstance(a, torch.Tensor):
                 call_args.append(a)
             else:
-                call_args.append(torch.tensor(float(a), requires_grad=True))
-        call_args.append(torch.tensor(float(t), requires_grad=True))
+                call_args.append(
+                    torch.tensor(float(a), requires_grad=True, device=DEVICE))
+        call_args.append(
+            torch.tensor(float(t), requires_grad=True, device=DEVICE))
         for a in fixed_args[2:]:
             if isinstance(a, torch.Tensor):
                 call_args.append(a)
             else:
-                call_args.append(torch.tensor(float(a), requires_grad=True))
+                call_args.append(
+                    torch.tensor(float(a), requires_grad=True, device=DEVICE))
 
         result = func(*call_args)
 
@@ -971,8 +977,8 @@ def random_complex(*shape, scale=0.1):
     >>> x.dtype
     torch.complex64
     """
-    real = torch.randn(*shape) * scale
-    imag = torch.randn(*shape) * scale
+    real = torch.randn(*shape, device=DEVICE) * scale
+    imag = torch.randn(*shape, device=DEVICE) * scale
     return torch.complex(real, imag)
 
 
