@@ -210,6 +210,16 @@ class _Module:
             return [self.callables[name]]
         return [d for d in self.declarations if name in d.names]
 
+    def name_of(self, name: str) -> str:
+        """The name of the definition, as written where it is defined."""
+        if name in self.callables:
+            return self.callables[name].names[0]
+        for item in self.declarations:
+            for declared in item.names:
+                if declared == name:
+                    return declared
+        return name
+
 
 def _strings(node: Any) -> set[str]:
     """All strings in an AST: a superset of the names it mentions."""
@@ -288,7 +298,7 @@ class _Importer:
         elif name not in module.callables and not module.sets(name):
             raise ImportError(f"cannot import '{name}' from "
                               f"'{module_name}' ({module.path})")
-        return _Definition(module, name)
+        return _Definition(module, module.name_of(name))
 
     def _import(self, module: _Module, name: str) -> _Definition:
         """
@@ -346,7 +356,7 @@ class _Importer:
                     or not module.sets(name, before)):
                 return source
         if name in module.callables or module.sets(name):
-            return _Definition(module, name)
+            return _Definition(module, module.name_of(name))
         return None
 
     def _uses(self, item: _Item) -> set[str]:
