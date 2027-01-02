@@ -95,6 +95,14 @@ def mse_loss(true_u, pred_u):
         total = (total + square_diff[int(i)])
     return (total / total_len)
 
+def linear_solvers__zero_1d_array(len):
+    results = torch.stack([(i * 0) for _fi_i, i in _loop_range(0, int(len))])
+    return results
+
+def linear_solvers__zero_2d_array(rows, cols):
+    results = torch.stack([torch.stack([(j * 0) for _fi_j, j in _loop_range(0, int(cols))]) for _fi_i in range(int(rows))])
+    return results
+
 def get_1d_array_length(x):
     total = 0
     temp = 0
@@ -122,7 +130,7 @@ def gaussian_solve(A, b):
     a_row = get_2d_array_num_rows(A)
     a_col = get_2d_array_num_cols(A)
     new_col = (a_col + 1)
-    aug = zero_2d_array(a_row, new_col)
+    aug = linear_solvers__zero_2d_array(a_row, new_col)
     for i in range(int(0), int(a_row)):
         for c in range(int(0), int(a_col)):
             aug[int(i), int(c)] = A[int(i), int(c)]
@@ -132,12 +140,12 @@ def gaussian_solve(A, b):
         for k in range(int((i + 1)), int(a_row)):
             if torch.abs(_math_tensor(aug[int(k), int(i)])) > torch.abs(_math_tensor(aug[_physika_index(max_row), int(i)])):
                 max_row = k
-        pivot_row = zero_1d_array(new_col)
-        displaced_row = zero_1d_array(new_col)
+        pivot_row = linear_solvers__zero_1d_array(new_col)
+        displaced_row = linear_solvers__zero_1d_array(new_col)
         for c in range(int(0), int(new_col)):
             pivot_row[int(c)] = aug[_physika_index(max_row), int(c)]
             displaced_row[int(c)] = aug[int(i), int(c)]
-        aug_next = zero_2d_array(a_row, new_col)
+        aug_next = linear_solvers__zero_2d_array(a_row, new_col)
         for row_idx in range(int(0), int(a_row)):
             if row_idx < i:
                 for c in range(int(0), int(new_col)):
@@ -147,7 +155,7 @@ def gaussian_solve(A, b):
                     for c in range(int(0), int(new_col)):
                         aug_next[int(row_idx), int(c)] = pivot_row[int(c)]
                 else:
-                    source_row = zero_1d_array(new_col)
+                    source_row = linear_solvers__zero_1d_array(new_col)
                     if row_idx == max_row:
                         for c in range(int(0), int(new_col)):
                             source_row[int(c)] = displaced_row[int(c)]
@@ -158,14 +166,14 @@ def gaussian_solve(A, b):
                     for c in range(int(0), int(new_col)):
                         aug_next[int(row_idx), int(c)] = (source_row[int(c)] - (factor * pivot_row[int(c)]))
         aug = aug_next
-    x = zero_1d_array(a_col)
+    x = linear_solvers__zero_1d_array(a_col)
     for i in range(int(0), int(a_col)):
         idx = ((a_col - 1) - i)
         total = aug[_physika_index(idx), _physika_index(a_col)]
         for j in range(int((idx + 1)), int(a_row)):
             total = (total - (aug[_physika_index(idx), int(j)] * x[int(j)]))
         solved_val = (total / aug[_physika_index(idx), _physika_index(idx)])
-        x_next = zero_1d_array(a_col)
+        x_next = linear_solvers__zero_1d_array(a_col)
         for c in range(int(0), int(a_col)):
             if c == idx:
                 x_next[int(c)] = solved_val
