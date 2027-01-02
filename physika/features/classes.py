@@ -3,6 +3,9 @@ import re
 from typing import Any, Collection, Optional, Callable
 from physika.elf import ELF
 from physika.utils.lexer_utils import ASCII_TYPES
+from physika.utils.macro_utils import (BINDERS, DECLS, OPAQUE, all_names,
+                                       declared_names, fresh_name, rename,
+                                       subnodes)
 
 
 def is_learnable(type_spec: str) -> bool:
@@ -105,6 +108,90 @@ def unwrap_return(ret: Optional[tuple]) -> Optional[tuple]:
         # to support n return values
         return ("tuple_return", *ret[1:])
     return None
+
+
+def method_locals(method: dict) -> set[str]:
+    """
+    Return the names that are variables of a method, not fields of its class.
+
+    These are the parameters, the names declared with a type and the variables
+    of ``for`` statements, in the whole method. A plain assignment ``x = ...``
+    declares nothing: it changes the field ``x`` if there is no local ``x``.
+
+    Parameters
+    ----------
+    method: dict
+        Method definition with its ``params``, ``statements`` and ``body``.
+
+    Returns
+    -------
+    set[str]
+        Names of the local variables.
+
+    Examples
+    --------
+    >>> from physika.features.classes import method_locals
+    >>> statements = [("body_decl", "y", "ℝ", ("var", "x")),
+    ...               ("body_assign", "mass", ("var", "y"))]
+    >>> sorted(method_locals({"params": [("x", "ℝ")],
+    ...                       "statements": statements}))
+    ['x', 'y']
+    """
+    names = {p[0] for p in method.get("params", [])}
+    nodes = [method.get("statements", []), method.get("body")]
+    for node in subnodes(nodes, OPAQUE):
+        tag = node[0]
+        if tag in ("body_tuple_unpack", "loop_tuple_unpack"):
+            names.update(t[0] for t in node[1] if isinstance(t, tuple))
+        elif (tag in DECLS and tag != "sample" and not tag.endswith("assign")):
+            names.update(declared_names(node))
+    return names
+
+
+def rename_field_binders(node: Any, fields: Collection[str],
+                         taken: set[str]) -> Any:
+    """
+    Rename the variables of for-expressions that are named like a field.
+
+    ``for x : ℕ(3) → v[x]`` has its own ``x``, but only inside the
+    expression. A new name keeps it apart from a field ``x`` used next to it.
+
+    Parameters
+    ----------
+    node: Any
+        AST node, list of nodes or leaf.
+    fields: Collection[str]
+        Field names of the class.
+    taken: set[str]
+        Names in use, the new names are added to it.
+
+    Returns
+    -------
+    Any
+        The renamed node.
+
+    Examples
+    --------
+    >>> from physika.features.classes import rename_field_binders
+    >>> loop = ("for_expr", "x", ("num", 3), ("mul", ("var", "x"),
+    ...                                       ("field_access",
+    ...                                        ("var", "this"), "x")))
+    >>> rename_field_binders(loop, ["x"], {"x"})
+    ('for_expr', 'x_1', ('num', 3), ('mul', ('var', 'x_1'), \
+('field_access', ('var', 'this'), 'x')))
+    """
+    if isinstance(node, list):
+        return [rename_field_binders(n, fields, taken) for n in node]
+    if not isinstance(node, tuple) or not node or node[0] in OPAQUE:
+        return node
+    node = tuple(rename_field_binders(n, fields, taken) for n in node)
+    scope = BINDERS.get(node[0]) if isinstance(node[0], str) else None
+    if not scope or node[1] not in fields:
+        return node
+    name = fresh_name(node[1], taken)
+    return tuple(
+        name if i == 1 else rename(n, node[1], name) if i in scope else n
+        for i, n in enumerate(node))
 
 
 def build_class(constructor_params: Optional[list], body_items: list) -> dict:
@@ -223,8 +310,14 @@ def emit_method(method: dict,
         py_name = method_name
 
     params = method.get("params", [])
-    statements = method.get("statements", [])
-    body = method.get("body")
+    field_names = [fname for fname, _ in all_params]
+    statements, body = rename_field_binders(
+        [method.get("statements", []),
+         method.get("body")], field_names,
+        all_names([method, field_names], set()))
+    hidden = method_locals(method)
+    # fields that the method can use without ``this.``
+    bare_fields = [p for p in all_params if p[0] not in hidden]
 
     param_names = [p[0] for p in params]
     if resolved is not None:
@@ -317,7 +410,7 @@ def emit_method(method: dict,
         for line in stmt_method_lines:
             line_sub = re.sub(r'\bthis\b', 'self', line)
 
-            line_sub = replace_class_params(line_sub, all_params)
+            line_sub = replace_class_params(line_sub, bare_fields)
 
             # Handle indexed assignment on learnable_params
             # e.g -
@@ -366,11 +459,11 @@ def emit_method(method: dict,
             parts = []
             for e in body[1:]:
                 e_sub = re.sub(this_re, 'self', to_expr(e))
-                parts.append(replace_class_params(e_sub, all_params))
+                parts.append(replace_class_params(e_sub, bare_fields))
             method_lines.append(f"        return ({', '.join(parts)})")
         else:
             body_sub = re.sub(this_re, 'self', to_expr(body))
-            ret = replace_class_params(body_sub, all_params)
+            ret = replace_class_params(body_sub, bare_fields)
             method_lines.append(f"        return {ret}")
 
     return method_lines
@@ -447,6 +540,17 @@ def generate_class(name: str,
 
     forward = next((m for m in methods if m["name"] == "λ"), None)
 
+    # Fields or constructor parameters differentiated by a method with no
+    # local variable of that name
+    field_grad_targets: set[str] = set()
+    for method in methods:
+        method_nodes = [method.get("statements", []), method.get("body")]
+        bare_targets: set[str] = set()
+        collect_grad_targets(method_nodes, bare_targets)
+        bare_targets.difference_update(method_locals(method))
+        field_grad_targets.update(
+            bare_targets.intersection(p[0] for p in all_params))
+
     # class header
     class_lines = [f"class {name}(nn.Module):"]
 
@@ -471,8 +575,10 @@ def generate_class(name: str,
                 )
             else:
                 # add tensor so grad flows through
+                grad = ".requires_grad_(True)" if (
+                    pname in field_grad_targets) else ""
                 class_lines.append(
-                    f"        self.{pname} = torch.as_tensor({pname}).to(torch.get_default_dtype())"
+                    f"        self.{pname} = torch.as_tensor({pname}).to(torch.get_default_dtype()){grad}"
                 )
         elif ptype == "ℕ":
             class_lines.append(f"        self.{pname} = int({pname})")
@@ -507,16 +613,27 @@ def generate_class(name: str,
             # case all dims are integers
             if len(int_dims) == len(raw_dims):
                 dims = ", ".join(str(d) for d in int_dims)
-                class_lines.append(
-                    f"        self.register_buffer('{fname}', torch.zeros({dims}))"
-                )
+                if fname in field_grad_targets:
+                    class_lines.append(
+                        f"        self.{fname} = torch.zeros({dims}, requires_grad=True)"
+                    )
+                else:
+                    class_lines.append(
+                        f"        self.register_buffer('{fname}', torch.zeros({dims}))"
+                    )
             else:
                 # case symbolic dims (ℝ[n])
                 class_lines.append(f"        self.{fname} = None")
         # case scalar field, initialize to 0.0
         elif isinstance(ftype, str) and ftype in ("ℝ", "R"):
-            class_lines.append(
-                f"        self.register_buffer('{fname}', torch.tensor(0.0))")
+            if fname in field_grad_targets:
+                class_lines.append(
+                    f"        self.{fname} = torch.tensor(0.0, requires_grad=True)"
+                )
+            else:
+                class_lines.append(
+                    f"        self.register_buffer('{fname}', torch.tensor(0.0))"
+                )
         else:
             class_lines.append(f"        self.{fname} = None")
 
@@ -539,7 +656,8 @@ def generate_class(name: str,
             fwd_params = []
 
         for p_name, p_type in fwd_params:
-            if p_name in grad_targets and p_name not in local_names:
+            if (p_name in grad_targets and p_name not in local_names
+                    and p_name not in dict(all_params)):
                 # params that this method differentiates wrt,
                 # but are not in the method's param list
                 wrt_diff_vars.append((p_name, p_type))
