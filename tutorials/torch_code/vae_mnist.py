@@ -8,7 +8,7 @@ from physika.runtime import _math_tensor
 from physika.runtime import _matmul
 
 # === Functions ===
-def user__tanh(z):
+def tanh(z):
     num = (torch.exp(_math_tensor(z)) - torch.exp(_math_tensor((-z))))
     denom = (torch.exp(_math_tensor(z)) + torch.exp(_math_tensor((-z))))
     res = (num / denom)
@@ -36,7 +36,7 @@ class Encoder(nn.Module):
     def forward(self, x):
         this = self
         x = torch.as_tensor(x, device=DEVICE).to(torch.get_default_dtype())
-        he = user__tanh((_matmul(x, self.We) + self.be))
+        he = tanh((_matmul(x, self.We) + self.be))
         μ = (_matmul(he, self.Wμ) + self.bμ)
         lv = (_matmul(he, self.Wl) + self.bl)
         return (μ, lv)
@@ -69,7 +69,7 @@ class Decoder(nn.Module):
     def forward(self, z):
         this = self
         z = torch.as_tensor(z, device=DEVICE).to(torch.get_default_dtype())
-        hid = user__tanh((_matmul(z, self.Wa) + self.ba))
+        hid = tanh((_matmul(z, self.Wa) + self.ba))
         return sigmoid((_matmul(hid, self.Wo) + self.bo))
 
     def update_params(self, lr, learnable_grads):

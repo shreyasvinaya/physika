@@ -18,7 +18,7 @@ from physika.utils.type_checker_utils import CODEGEN_FUNCTIONS, bound_names
 # ``concat`` are not here: a definition already replaces them everywhere.
 BUILTIN_NAMES = CODEGEN_FUNCTIONS | {
     # type checker, units and solver
-    "tan", "tanh", "imag", "atan2", "len", "deriv", "d_dx", "D",
+    "tan", "len", "deriv", "d_dx", "D",
     # plotting
     "simulate", "animate",
     # constants of the CIC environment

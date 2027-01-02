@@ -63,7 +63,11 @@ c.method(1.0)
 
 @pytest.mark.parametrize(
     "name",
-    sorted(BUILTIN_NAMES | {"reshape", "concat", "max", "detach", "mean"}))
+    sorted(BUILTIN_NAMES
+           | {
+               "tanh", "imag", "atan2", "reshape", "concat", "max", "detach",
+               "mean"
+           }))
 def test_every_name(run, name):
     """Before and after the definition, in functions and in methods."""
     assert run(used_everywhere.format(f=name)) == [
