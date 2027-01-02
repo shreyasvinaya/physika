@@ -100,8 +100,6 @@ def t_STRING(t):
     return t
 
 
-
-
 def t_TYPE(t):
     r"(ℝ|\\mathbb\{R\}|\\R|ℤ|\\mathbb\{Z\}|\\Z|ℕ|\\mathbb\{N\}|\\N|ℂ|\\mathbb\{C\})"  # noqa: E501
     if t.value in ("ℤ", r"\mathbb{Z}", r"\Z"):
